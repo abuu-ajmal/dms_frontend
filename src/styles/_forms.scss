@@ -1,0 +1,59 @@
+/* Forms, alerts, chips and status tags */
+/* ---------- Forms ---------- */
+.form { display: flex; flex-direction: column; gap: 14px; }
+.form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 18px; }
+.form-grid .span-2, .form-grid .switch { grid-column: 1 / -1; }
+.field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.field label { font-weight: 600; font-size: 13px; }
+.hint { color: var(--muted); font-size: 12px; } .err { color: var(--danger); font-size: 12.5px; }
+input:not([type=checkbox]):not([type=radio]):not([type=file]), select, textarea {
+  width: 100%; padding: 9px 11px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: #fff;
+  font: inherit; color: var(--text); transition: border-color .15s, box-shadow .15s; }
+textarea { min-height: 90px; resize: vertical; }
+input:focus, select:focus, textarea:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(11,110,79,.15); }
+input.ng-touched.ng-invalid, select.ng-touched.ng-invalid, textarea.ng-touched.ng-invalid { border-color: var(--danger); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.form-actions { display: flex; justify-content: flex-end; gap: 10px; padding-top: 14px; margin-top: 4px; border-top: 1px solid var(--border); }
+.input-icon { position: relative; display: flex; align-items: center; }
+.input-icon > app-icon { position: absolute; left: 11px; color: var(--muted); pointer-events: none; }
+.input-icon input { padding-left: 34px !important; padding-right: 70px !important; }
+.input-action { position: absolute; right: 6px; border: 0; background: none; color: var(--primary); font: inherit; font-weight: 600; font-size: 12.5px; cursor: pointer; padding: 4px 8px; }
+.segmented { display: inline-flex; flex-wrap: wrap; background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 3px; gap: 2px; }
+.segmented button { border: 0; background: none; padding: 6px 12px; border-radius: 5px; font: inherit; font-weight: 600; font-size: 13px; color: var(--muted); cursor: pointer; }
+.segmented button.active { background: #fff; color: var(--primary); box-shadow: var(--shadow); }
+.switch { display: inline-flex; align-items: center; gap: 10px; cursor: pointer; font-weight: 600; }
+.switch input { position: absolute; opacity: 0; width: 0; height: 0; }
+.switch span { width: 40px; height: 22px; border-radius: 11px; background: var(--border-strong); position: relative; transition: background .15s; flex-shrink: 0; }
+.switch span::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform .15s; box-shadow: var(--shadow); }
+.switch input:checked + span { background: var(--primary); } .switch input:checked + span::after { transform: translateX(18px); }
+.switch input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+.dropzone { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 32px 16px; border: 2px dashed var(--border-strong);
+  border-radius: var(--radius); background: var(--bg); color: var(--muted); cursor: pointer; text-align: center; transition: border-color .15s, background .15s; }
+.dropzone:hover { border-color: var(--primary); background: var(--primary-50); color: var(--primary); }
+.dropzone input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.code { background: #0f2a3d; color: #d6f5e8; padding: 10px 12px; border-radius: var(--radius-sm); overflow-x: auto; }
+.err-list { color: var(--danger); background: var(--danger-50); border-radius: var(--radius-sm); padding: 10px 10px 10px 28px; margin: 12px 0 0; max-height: 220px; overflow: auto; }
+.strength { height: 6px; background: var(--bg); border-radius: 4px; overflow: hidden; }
+.strength span { display: block; height: 100%; transition: width .2s; }
+.strength .s0, .strength .s1 { background: var(--danger); } .strength .s2 { background: #f59e0b; } .strength .s3 { background: #7cb342; } .strength .s4 { background: var(--ok); }
+.rules { list-style: none; padding: 0; margin: 4px 0 0; display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; color: var(--muted); }
+.rules li { display: flex; align-items: center; gap: 6px; } .rules li app-icon { opacity: .35; }
+.rules li.ok { color: var(--ok); } .rules li.ok app-icon { opacity: 1; }
+
+/* Alerts, chips, tags, status */
+.alert { display: flex; align-items: flex-start; gap: 8px; padding: 10px 12px; border-radius: var(--radius-sm); margin-bottom: 14px; border: 1px solid transparent; }
+.alert app-icon { margin-top: 2px; }
+.alert-error { background: var(--danger-50); color: #8e1c1c; border-color: #f6caca; }
+.alert-success { background: var(--ok-50); color: #1b5e20; border-color: #c8e6c9; }
+.alert-info { background: var(--info-50); color: #0d4a78; border-color: #c4dcf2; }
+.chip { display: inline-block; padding: 2px 10px; border-radius: 12px; background: var(--primary-50); color: var(--primary); font-size: 12px; font-weight: 600; white-space: nowrap; }
+.tag { padding: 2px 7px; border-radius: 5px; background: var(--bg); border: 1px solid var(--border); font-size: 12px; }
+.tag.bad { background: var(--danger-50); color: var(--danger); border-color: #f6caca; }
+.status { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 12px; font-size: 12px; font-weight: 600; white-space: nowrap; background: var(--bg); color: var(--muted); }
+.status::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+.s-registered, .r-open { background: var(--info-50); color: #0d5c99; }
+.s-assigned, .a-pending, .r-in_progress { background: var(--warn-50); color: var(--warn); }
+.s-in_use, .a-received, .r-resolved { background: var(--ok-50); color: var(--ok); }
+.s-under_maintenance, .r-not_repairable { background: var(--danger-50); color: var(--danger); }
+.s-returned { background: #ede7f6; color: #5e35b1; }
+.s-retired, .a-cancelled { background: #eceff1; color: #546e7a; }

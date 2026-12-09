@@ -1,0 +1,35 @@
+<main class="login-page">
+  <div class="login-lang"><app-lang-switch /></div>
+  <form class="login-card" (ngSubmit)="submit()" #f="ngForm" autocomplete="on">
+    @if (logoOk()) {
+      <img class="login-logo" src="assets/logo.png" [alt]="'Ministry of Health Zanzibar' | t" (error)="logoOk.set(false)" />
+    } @else {
+      <img class="login-art" src="assets/devices.svg" alt="" width="240" height="135" />
+    }
+    <div class="login-head">
+      <p class="login-org">{{ 'Ministry of Health Zanzibar' | t }}</p>
+      <h1>{{ 'Device Management System' | t }}</h1>
+      <p class="muted">{{ 'Sign in with your work account.' | t }}</p>
+    </div>
+
+    @if (notice) { <div class="alert alert-info"><app-icon name="alert" [size]="16" /> {{ notice | t }}</div> }
+    @if (error()) { <div class="alert alert-error" role="alert"><app-icon name="alert" [size]="16" /> {{ error() }}</div> }
+
+    <div class="field">
+      <label for="email">{{ 'Email' | t }}</label>
+      <input id="email" type="email" name="email" [(ngModel)]="email" required maxlength="255" autocomplete="username" />
+    </div>
+    <div class="field">
+      <label for="password">{{ 'Password' | t }}</label>
+      <div class="input-icon">
+        <input id="password" [type]="show() ? 'text' : 'password'" name="password" [(ngModel)]="password" required maxlength="128" autocomplete="current-password" />
+        <button type="button" class="input-action" (click)="show.set(!show())">{{ (show() ? 'Hide' : 'Show') | t }}</button>
+      </div>
+    </div>
+    <button class="btn btn-primary btn-block btn-lg" type="submit" [disabled]="busy() || f.invalid">
+      {{ (busy() ? 'Signing in…' : 'Sign in') | t }}
+    </button>
+    <p class="muted small center">{{ 'Forgot your password? Ask the System Administrator to reset it.' | t }}</p>
+  </form>
+  <footer class="login-foot">© {{ year }} {{ 'Ministry of Health Zanzibar' | t }}</footer>
+</main>

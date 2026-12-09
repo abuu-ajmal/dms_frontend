@@ -1,0 +1,23 @@
+@if (table()) {
+  <table class="table">
+    <thead><tr><th></th><th class="t-right">{{ 'Number' | t }}</th></tr></thead>
+    <tbody>@for (c of items(); track c.label) { <tr><td>{{ c.label }}</td><td class="t-right">{{ c.value }}</td></tr> }</tbody>
+  </table>
+} @else {
+  <div class="chart-box" (mouseleave)="hover.set(-1)">
+    <svg [attr.viewBox]="'0 0 ' + W + ' ' + H" preserveAspectRatio="none" class="chart-svg short" role="img">
+      @for (t of yTicks(); track t) { <line class="grid" [attr.x1]="L" [attr.x2]="W" [attr.y1]="y(t)" [attr.y2]="y(t)" /> }
+      @for (c of items(); track c.label; let i = $index) {
+        <rect class="hit" [attr.x]="L + i * slot()" y="0" [attr.width]="slot()" [attr.height]="H - B" (mouseenter)="hover.set(i)" />
+        <path class="col" [attr.d]="col(i, c.value)" [attr.fill]="c.color ?? color()" [class.dim]="hover() >= 0 && hover() !== i" />
+      }
+    </svg>
+    <div class="axis-y">@for (t of yTicks(); track t) { <span [style.top.%]="(y(t) / H) * 100">{{ t }}</span> }</div>
+    <div class="axis-x cols">
+      @for (c of items(); track c.label; let i = $index) {
+        <span [style.left.%]="((L + (i + 0.5) * slot()) / W) * 100" [style.width.%]="(slot() / W) * 100">{{ c.label }}</span>
+      }
+    </div>
+    <app-chart-tip [tip]="tip()" />
+  </div>
+}

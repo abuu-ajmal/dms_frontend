@@ -1,0 +1,23 @@
+<div class="page-head">
+  <div>
+    <h1>{{ 'Devices I have sent' | t }}</h1>
+    <p class="muted">{{ 'You can cancel a hand-over until the receiver confirms it.' | t }}</p>
+  </div>
+</div>
+@if (error()) { <div class="alert alert-error"><app-icon name="alert" [size]="16" /> {{ error() }}</div> }
+<div class="card flush">
+  <app-data-table #table [columns]="columns" [rows]="rows()" [total]="total()" [loading]="loading()"
+                  searchPlaceholder="Search device" emptyText="You have not sent any devices." initialSort="created_at" (query)="load($event)">
+    <ng-template #cell let-a let-col="col">
+      @switch (col) {
+        @case ('created_at') { {{ a.created_at | dmsDate: 'medium' }} }
+        @case ('device') { <a class="strong" [routerLink]="['/devices', a.device_id]">{{ a.device?.asset_tag }}</a><div class="muted small">{{ a.device?.brand }} {{ a.device?.model }}</div> }
+        @case ('to') { {{ a.to_user?.name || a.to_room?.name || a.to_office?.name }} }
+        @case ('status') { <span class="status a-{{ a.status }}">{{ a.status | assignmentStatus }}</span> }
+        @case ('actions') {
+          @if (a.status === 'pending') { <button class="btn btn-light btn-sm" (click)="cancel(a)"><app-icon name="x" [size]="14" /> {{ 'Cancel' | t }}</button> }
+        }
+      }
+    </ng-template>
+  </app-data-table>
+</div>

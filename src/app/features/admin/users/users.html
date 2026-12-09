@@ -1,0 +1,130 @@
+<div class="page-head">
+  <div>
+    <h1>{{ 'Users' | t }}</h1>
+    <p class="muted">{{ 'Create accounts, set roles and the facility / hospital of each user.' | t }}</p>
+  </div>
+  <button class="btn btn-primary" (click)="edit()"><app-icon name="plus" [size]="16" /> {{ 'Add user' | t }}</button>
+</div>
+@if (message()) { <div class="alert alert-success"><app-icon name="check" [size]="16" /> {{ message() }}</div> }
+@if (error() && !form) { <div class="alert alert-error"><app-icon name="alert" [size]="16" /> {{ error() }}</div> }
+
+<div class="card flush">
+  <app-data-table #table [columns]="columns" [rows]="rows()" [total]="total()" [loading]="loading()"
+                  searchPlaceholder="Search name or email" emptyText="No users found." initialSort="name" initialDir="asc" (query)="load($event)">
+    <ng-container toolbar>
+      <select [(ngModel)]="roleFilter" (ngModelChange)="table.reset()" [attr.aria-label]="'Role' | t">
+        <option value="">{{ 'All roles' | t }}</option>
+        @for (r of lookups.data()?.roles; track r.value) { <option [value]="r.value">{{ r.label }}</option> }
+      </select>
+    </ng-container>
+    <ng-template #cell let-u let-col="col">
+      @switch (col) {
+        @case ('name') {
+          <div class="user-cell"><span class="avatar sm">{{ u.name.slice(0, 1) }}</span>
+            <div><div class="strong">{{ u.name }}</div><div class="muted small">{{ u.email }}</div></div></div>
+        }
+        @case ('role') { <span class="chip">{{ u.role_label }}</span> }
+        @case ('unit') { {{ u.unit?.name || '—' }}<div class="muted small">{{ u.office?.name }}@if (u.room) { · {{ u.room.name }} }</div> }
+        @case ('is_active') {
+          <span class="status" [class.s-in_use]="u.is_active" [class.s-retired]="!u.is_active">{{ (u.is_active ? 'Active' : 'Disabled') | t }}</span>
+        }
+        @case ('last_login_at') { {{ u.last_login_at ? (u.last_login_at | dmsDate: 'short') : ('Never' | t) }} }
+        @case ('actions') {
+          <div class="row-actions">
+            <button class="icon-btn" (click)="edit(u)" [title]="'Edit' | t"><app-icon name="edit" [size]="16" /></button>
+            <button class="icon-btn" (click)="openReset(u)" [title]="'Set new password' | t"><app-icon name="key" [size]="16" /></button>
+          </div>
+        }
+      }
+    </ng-template>
+  </app-data-table>
+</div>
+
+@if (form) {
+  <app-modal [title]="form.id ? 'Edit user' : 'New user'" [wide]="true" (closed)="form = null">
+    <form class="form" (ngSubmit)="save()" #f="ngForm">
+      @if (error()) { <div class="alert alert-error"><app-icon name="alert" [size]="16" /> {{ error() }}</div> }
+      <h3 class="section-title">{{ 'Personal details' | t }}</h3>
+      <div class="form-grid">
+        <div class="field">
+          <label for="un">{{ 'Full name' | t }} *</label>
+          <input id="un" name="name" [(ngModel)]="form.name" required maxlength="150" />
+          @if (errs()['name']) { <small class="err">{{ errs()['name'] }}</small> }
+        </div>
+        <div class="field">
+          <label for="ue">{{ 'Email' | t }} *</label>
+          <input id="ue" type="email" name="email" [(ngModel)]="form.email" required maxlength="255" />
+          @if (errs()['email']) { <small class="err">{{ errs()['email'] }}</small> }
+        </div>
+        <div class="field">
+          <label for="up">{{ 'Phone' | t }}</label>
+          <input id="up" name="phone" [(ngModel)]="form.phone" maxlength="30" placeholder="+255…" />
+        </div>
+        <div class="field">
+          <label for="ur">{{ 'Role' | t }} *</label>
+          <select id="ur" name="role" [(ngModel)]="form.role">
+            @for (r of lookups.data()?.roles; track r.value) { <option [value]="r.value">{{ r.label }}</option> }
+          </select>
+        </div>
+      </div>
+      <h3 class="section-title">{{ 'Place of work' | t }}</h3>
+      <div class="form-grid">
+        <div class="field">
+          <label for="uu">{{ 'Facility / hospital' | t }}</label>
+          <select id="uu" name="unit" [(ngModel)]="form.unit_id" (ngModelChange)="form.office_id = null; form.room_id = null">
+            <option [ngValue]="null">—</option>
+            @for (u of lookups.data()?.units; track u.id) { <option [ngValue]="u.id">{{ u.name }}</option> }
+          </select>
+        </div>
+        <div class="field">
+          <label for="uo">{{ 'Office' | t }}</label>
+          <select id="uo" name="office" [(ngModel)]="form.office_id" (ngModelChange)="form.room_id = null" [disabled]="!form.unit_id">
+            <option [ngValue]="null">—</option>
+            @for (o of officesFor(form.unit_id); track o.id) { <option [ngValue]="o.id">{{ o.name }}</option> }
+          </select>
+        </div>
+        <div class="field">
+          <label for="urm">{{ 'Room' | t }}</label>
+          <select id="urm" name="room" [(ngModel)]="form.room_id" [disabled]="!form.office_id">
+            <option [ngValue]="null">—</option>
+            @for (r of roomsFor(form.office_id); track r.id) { <option [ngValue]="r.id">{{ r.name }}</option> }
+          </select>
+        </div>
+      </div>
+      <h3 class="section-title">{{ 'Account' | t }}</h3>
+      <div class="form-grid">
+        @if (!form.id) {
+          <div class="field span-2">
+            <label for="upw">{{ 'Temporary password' | t }} *</label>
+            <input id="upw" type="password" name="password" [(ngModel)]="form.password" required autocomplete="new-password" />
+            @if (errs()['password']) { <small class="err">{{ errs()['password'] }}</small> }
+            @else { <small class="hint">{{ 'At least 10 characters with upper and lower case letters, a number and a symbol. The user changes it at first sign-in.' | t }}</small> }
+          </div>
+        } @else {
+          <label class="switch"><input type="checkbox" name="active" [(ngModel)]="form.is_active" /><span></span> {{ 'Account active' | t }}</label>
+        }
+      </div>
+      <div class="form-actions">
+        <button class="btn btn-light" type="button" (click)="form = null">{{ 'Cancel' | t }}</button>
+        <button class="btn btn-primary" type="submit" [disabled]="busy() || f.invalid"><app-icon name="check" [size]="16" /> {{ 'Save' | t }}</button>
+      </div>
+    </form>
+  </app-modal>
+}
+
+@if (resetFor(); as u) {
+  <app-modal title="Set new password" (closed)="resetFor.set(null)">
+    <form class="form" (ngSubmit)="resetPassword(u)">
+      <p>{{ 'New temporary password for :name. They must change it at next sign-in.' | t: { name: u.name } }}</p>
+      @if (error()) { <div class="alert alert-error"><app-icon name="alert" [size]="16" /> {{ error() }}</div> }
+      <div class="field">
+        <label for="rp">{{ 'Temporary password' | t }} *</label>
+        <input id="rp" type="password" name="pw" [(ngModel)]="resetPw" required autocomplete="new-password" />
+      </div>
+      <div class="form-actions">
+        <button class="btn btn-light" type="button" (click)="resetFor.set(null)">{{ 'Cancel' | t }}</button>
+        <button class="btn btn-primary" type="submit" [disabled]="!resetPw || busy()">{{ 'Save' | t }}</button>
+      </div>
+    </form>
+  </app-modal>
+}

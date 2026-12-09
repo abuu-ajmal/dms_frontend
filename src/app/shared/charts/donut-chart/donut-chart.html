@@ -1,0 +1,29 @@
+@if (table()) {
+  <table class="table">
+    <thead><tr><th></th><th class="t-right">{{ 'Number' | t }}</th><th class="t-right">%</th></tr></thead>
+    <tbody>@for (a of arcs(); track a.label) { <tr><td>{{ a.label }}</td><td class="t-right">{{ a.value }}</td><td class="t-right">{{ a.pct }}%</td></tr> }</tbody>
+  </table>
+} @else {
+  <div class="donut-wrap">
+    <div class="chart-box donut-box" (mouseleave)="hover.set(-1)">
+      <svg viewBox="0 0 200 200" class="donut" role="img" [attr.aria-label]="centerLabel()">
+        @if (total() === 0) { <circle cx="100" cy="100" r="76" class="donut-empty" /> }
+        @for (a of arcs(); track a.label; let i = $index) {
+          <path [attr.d]="a.d" [attr.fill]="a.color" class="arc" [class.dim]="hover() >= 0 && hover() !== i"
+                (mouseenter)="hover.set(i)" />
+        }
+        <text x="100" y="98" class="donut-num">{{ total() }}</text>
+        <text x="100" y="120" class="donut-cap">{{ centerLabel() }}</text>
+      </svg>
+      <app-chart-tip [tip]="tip()" />
+    </div>
+    <ul class="donut-legend">
+      @for (a of arcs(); track a.label; let i = $index) {
+        <li (mouseenter)="hover.set(i)" (mouseleave)="hover.set(-1)" [class.dim]="hover() >= 0 && hover() !== i">
+          <i class="key" [style.background]="a.color"></i><span class="lg-label">{{ a.label }}</span>
+          <strong>{{ a.value }}</strong><span class="muted">{{ a.pct }}%</span>
+        </li>
+      }
+    </ul>
+  </div>
+}

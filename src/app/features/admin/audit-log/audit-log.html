@@ -1,0 +1,22 @@
+<div class="page-head">
+  <div>
+    <h1>{{ 'Audit log' | t }}</h1>
+    <p class="muted">{{ 'Every sign-in and every change in the system. This list cannot be edited.' | t }}</p>
+  </div>
+</div>
+@if (error()) { <div class="alert alert-error"><app-icon name="alert" [size]="16" /> {{ error() }}</div> }
+<div class="card flush">
+  <app-data-table [columns]="columns" [rows]="rows()" [total]="total()" [loading]="loading()" [initialPerPage]="25"
+                  searchPlaceholder="Search action, e.g. auth. or device." initialSort="created_at" (query)="load($event)">
+    <ng-template #cell let-r let-col="col">
+      @switch (col) {
+        @case ('created_at') { <span class="nowrap">{{ r.created_at | dmsDate: 'medium' }}</span> }
+        @case ('user') { {{ r.user?.name || '—' }} }
+        @case ('action') { <code class="tag" [class.bad]="r.action.includes('failed') || r.action.includes('locked')">{{ r.action }}</code> }
+        @case ('item') { {{ r.entity_type }} {{ r.entity_id }} }
+        @case ('meta') { <code class="small">{{ r.meta ? (r.meta | json) : '' }}</code> }
+        @case ('ip') { <span class="muted">{{ r.ip_address }}</span> }
+      }
+    </ng-template>
+  </app-data-table>
+</div>

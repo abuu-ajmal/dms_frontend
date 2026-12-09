@@ -1,0 +1,5 @@
+<svg [attr.viewBox]="'0 0 ' + (qr().size + 8) + ' ' + (qr().size + 8)" class="qr-svg" role="img"
+     [attr.aria-label]="value()" shape-rendering="crispEdges">
+  <rect [attr.width]="qr().size + 8" [attr.height]="qr().size + 8" fill="#fff" />
+  <path [attr.d]="qr().path" fill="#000" />
+</svg>

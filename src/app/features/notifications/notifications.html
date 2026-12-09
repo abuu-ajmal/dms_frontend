@@ -1,0 +1,21 @@
+<div class="page-head">
+  <div><h1>{{ 'Notifications' | t }}</h1></div>
+  <button class="btn btn-light" (click)="readAll()"><app-icon name="check" [size]="16" /> {{ 'Mark all as read' | t }}</button>
+</div>
+<div class="card flush">
+  <app-data-table #table [columns]="columns" [rows]="rows()" [total]="total()" [loading]="loading()" [searchable]="false"
+                  emptyText="No notifications." (query)="load($event)">
+    <ng-template #cell let-n let-col="col">
+      @switch (col) {
+        @case ('message') {
+          <button class="link-row" [class.unread]="!n.read_at" (click)="open(n)">
+            <span class="dot-sm" [class.on]="!n.read_at"></span>
+            <app-icon [name]="n.data.kind === 'maintenance' ? 'wrench' : 'send'" [size]="16" />
+            {{ n.data.message }}
+          </button>
+        }
+        @case ('created_at') { <span class="muted">{{ n.created_at | dmsDate: 'medium' }}</span> }
+      }
+    </ng-template>
+  </app-data-table>
+</div>

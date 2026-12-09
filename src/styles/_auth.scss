@@ -1,0 +1,12 @@
+/* Auth pages (change password) */
+/* ---------- Auth ---------- */
+.auth-page { min-height: 100vh; display: grid; grid-template-columns: 1.1fr 1fr; }
+.auth-hero { background: radial-gradient(circle at 20% 15%, rgba(47,211,154,.25), transparent 45%), linear-gradient(160deg, #0f2a3d, #0b6e4f);
+  color: #dff3ea; padding: 64px; display: flex; flex-direction: column; justify-content: center; gap: 18px; }
+.auth-hero h1 { color: #fff; font-size: 32px; } .auth-hero p { font-size: 16px; max-width: 460px; opacity: .9; }
+.auth-hero ul { list-style: none; padding: 0; margin: 8px 0 0; display: flex; flex-direction: column; gap: 10px; }
+.auth-hero li { display: flex; align-items: center; gap: 10px; } .auth-hero li app-icon { background: rgba(255,255,255,.15); border-radius: 50%; padding: 3px; }
+.auth-panel { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 32px 24px; position: relative; background: var(--surface); }
+.auth-top { position: absolute; top: 20px; right: 24px; }
+.auth-card { width: 100%; max-width: 400px; display: flex; flex-direction: column; gap: 16px; }
+.auth-card h2 { font-size: 24px; } .auth-card > p { margin: -8px 0 4px; }

@@ -1,0 +1,42 @@
+<div class="page-head">
+  <div>
+    <a class="back" routerLink="/devices"><app-icon name="chevronLeft" [size]="16" /> {{ 'Back' | t }}</a>
+    <h1>{{ 'Import devices from CSV' | t }}</h1>
+  </div>
+</div>
+<div class="grid-2">
+  <div class="card">
+    <h2 class="card-title">{{ 'How to prepare the file' | t }}</h2>
+    <p>{{ 'The first row must be exactly:' | t }}</p>
+    <pre class="code">asset_tag,serial_no,type,brand,model,date_received,condition</pre>
+    <ul class="plain">
+      <li><strong>type</strong> — {{ 'a device type name as shown in the system, for example Printa' | t }}</li>
+      <li><strong>condition</strong> — new, good, fair, poor</li>
+      <li><strong>date_received</strong> — YYYY-MM-DD</li>
+    </ul>
+    <p>{{ 'You may also add these columns (optional), as in the Ministry of Health inventory sheet:' | t }}</p>
+    <pre class="code">device_code,start_date,maintenance_type,maintenance_frequency,last_service_date,next_service_date,notes</pre>
+    <ul class="plain">
+      <li><strong>device_code</strong> — {{ 'Device ID, for example LPT-00000001' | t }}</li>
+      <li><strong>maintenance_frequency</strong> — monthly, quarterly, bi_annual, annual</li>
+      <li><strong>start_date, last_service_date, next_service_date</strong> — YYYY-MM-DD</li>
+    </ul>
+    <p class="muted small">{{ 'At most 2000 rows. If any row has an error, nothing is imported.' | t }}</p>
+  </div>
+  <div class="card">
+    <h2 class="card-title">{{ 'Upload file' | t }}</h2>
+    <label class="dropzone">
+      <app-icon name="upload" [size]="28" />
+      <span>{{ fileName() || ('Choose a CSV file (max 2 MB)' | t) }}</span>
+      <input type="file" accept=".csv,text/csv" (change)="pick($event)" />
+    </label>
+    @if (message()) { <div class="alert alert-success"><app-icon name="check" [size]="16" /> {{ message() }}</div> }
+    @if (error()) { <div class="alert alert-error"><app-icon name="alert" [size]="16" /> {{ error() }}</div> }
+    @if (rowErrors().length) {
+      <ul class="err-list">@for (r of rowErrors(); track $index) { <li>{{ r }}</li> }</ul>
+    }
+    <div class="form-actions">
+      <button class="btn btn-primary" [disabled]="!file || busy()" (click)="upload()"><app-icon name="upload" [size]="16" /> {{ 'Import' | t }}</button>
+    </div>
+  </div>
+</div>

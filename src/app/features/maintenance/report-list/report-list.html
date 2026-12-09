@@ -1,0 +1,28 @@
+<div class="page-head">
+  <div>
+    <h1>{{ 'Fault reports' | t }}</h1>
+    <p class="muted">{{ 'Faults reported on devices, and their repair status.' | t }}</p>
+  </div>
+</div>
+@if (error()) { <div class="alert alert-error"><app-icon name="alert" [size]="16" /> {{ error() }}</div> }
+<div class="card flush">
+  <app-data-table #table [columns]="columns" [rows]="rows()" [total]="total()" [loading]="loading()"
+                  searchPlaceholder="Search title or asset tag" emptyText="No fault reports." initialSort="created_at" (query)="load($event)">
+    <ng-container toolbar>
+      <select [(ngModel)]="status" (ngModelChange)="table.reset()" [attr.aria-label]="'Status' | t">
+        <option value="">{{ 'All statuses' | t }}</option>
+        @for (s of statuses; track s[0]) { <option [value]="s[0]">{{ s[1] | t }}</option> }
+      </select>
+    </ng-container>
+    <ng-template #cell let-r let-col="col">
+      @switch (col) {
+        @case ('created_at') { {{ r.created_at | dmsDate }} }
+        @case ('title') { <a class="strong" [routerLink]="['/maintenance', r.id]">{{ r.title }}</a> }
+        @case ('device') { {{ r.device?.asset_tag }}<div class="muted small">{{ r.device?.brand }} {{ r.device?.model }}</div> }
+        @case ('reporter') { {{ r.reporter?.name }} }
+        @case ('assignee') { {{ r.assignee?.name || '—' }} }
+        @case ('status') { <span class="status r-{{ r.status }}">{{ r.status | reportStatus }}</span> }
+      }
+    </ng-template>
+  </app-data-table>
+</div>

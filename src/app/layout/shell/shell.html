@@ -1,0 +1,67 @@
+<div class="shell" [class.menu-open]="menuOpen()">
+  <aside class="sidebar">
+    <div class="brand">
+      <img class="brand-logo brand-img" src="assets/logo.png" [alt]="'Ministry of Health Zanzibar' | t" />
+      <div>
+        <div class="brand-name">DMS</div>
+        <div class="brand-sub">{{ 'Device Management System' | t }}</div>
+      </div>
+    </div>
+    <nav class="nav">
+      @for (g of groups(); track g.title) {
+        <div class="nav-title">{{ g.title | t }}</div>
+        @for (item of g.items; track item.link) {
+          <a [routerLink]="item.link" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: item.link === '/' }"
+             (click)="menuOpen.set(false)">
+            <app-icon [name]="item.icon" />
+            <span>{{ item.label | t }}</span>
+            @if (item.link === '/assignments/incoming' && pending() > 0) { <span class="nav-badge">{{ pending() }}</span> }
+            @if (item.link === '/maintenance-schedule' && dueSoon() > 0) {
+              <span class="nav-badge" [title]="'Maintenance today or overdue' | t">{{ dueSoon() }}</span>
+            }
+          </a>
+        }
+      }
+    </nav>
+    <div class="sidebar-foot">
+      <div class="avatar">{{ initials() }}</div>
+      <div class="who">
+        <div class="who-name">{{ auth.user()?.name }}</div>
+        <div class="who-role">{{ auth.user()?.role_label }}</div>
+      </div>
+    </div>
+  </aside>
+  <div class="backdrop" (click)="menuOpen.set(false)"></div>
+
+  <div class="main">
+    <header class="topbar">
+      <button class="icon-btn menu-btn" (click)="menuOpen.set(!menuOpen())" [attr.aria-label]="'Menu' | t">
+        <app-icon name="menu" />
+      </button>
+      <div class="topbar-title">{{ auth.user()?.unit?.name || ('Ministry of Health' | t) }}</div>
+      <span class="spacer"></span>
+      <app-lang-switch />
+      <a routerLink="/notifications" class="icon-btn bell" [attr.aria-label]="'Notifications' | t" [title]="'Notifications' | t">
+        <app-icon name="bell" />
+        @if (unread() > 0) { <span class="dot">{{ unread() > 9 ? '9+' : unread() }}</span> }
+      </a>
+      <div class="user-menu">
+        <button class="user-btn" (click)="userOpen.set(!userOpen())" [attr.aria-expanded]="userOpen()">
+          <span class="avatar sm">{{ initials() }}</span>
+          <span class="user-btn-name">{{ auth.user()?.name }}</span>
+        </button>
+        @if (userOpen()) {
+          <div class="dropdown" (click)="userOpen.set(false)">
+            <div class="dropdown-head">
+              <strong>{{ auth.user()?.name }}</strong>
+              <small class="muted">{{ auth.user()?.email }}</small>
+            </div>
+            <a routerLink="/change-password"><app-icon name="key" [size]="16" /> {{ 'Change password' | t }}</a>
+            <button (click)="auth.logout()"><app-icon name="logout" [size]="16" /> {{ 'Sign out' | t }}</button>
+          </div>
+        }
+      </div>
+    </header>
+    <section class="content" (click)="userOpen.set(false)"><router-outlet /></section>
+  </div>
+</div>

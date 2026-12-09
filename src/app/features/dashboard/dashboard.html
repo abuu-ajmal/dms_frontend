@@ -1,0 +1,182 @@
+<div class="page-head">
+  <div>
+    <h1>{{ 'Welcome, :name' | t: { name: auth.user()?.name } }}</h1>
+    <p class="muted">{{ auth.user()?.role_label }}@if (auth.user()?.unit?.name) { · {{ auth.user()?.unit?.name }} }</p>
+  </div>
+  <div class="actions">
+    <div class="segmented" role="group" [attr.aria-label]="'Period' | t">
+      @for (m of periods; track m) {
+        <button type="button" [class.active]="months() === m" (click)="load(m)">{{ ':n months' | t: { n: m } }}</button>
+      }
+    </div>
+    @if (auth.hasRole('admin', 'maintenance_leader')) {
+      <a class="btn btn-primary" routerLink="/devices/new"><app-icon name="plus" [size]="16" /> {{ 'Add device' | t }}</a>
+    }
+  </div>
+</div>
+
+@if (data(); as d) {
+  <div class="stats kpis">
+    <a class="stat" routerLink="/devices">
+      <span class="stat-icon c1"><app-icon name="devices" [size]="22" /></span>
+      <span><span class="stat-num">{{ d.total_devices }}</span><span class="stat-label">{{ 'Devices you can see' | t }}</span></span>
+    </a>
+    <a class="stat" routerLink="/devices" [queryParams]="{ status: 'in_use' }">
+      <span class="stat-icon c2"><app-icon name="check" [size]="22" /></span>
+      <span><span class="stat-num">{{ d.by_status['in_use'] || 0 }} <small>{{ d.in_use_rate }}%</small></span><span class="stat-label">{{ 'In use' | t }}</span></span>
+    </a>
+    <a class="stat" routerLink="/devices" [queryParams]="{ status: 'under_maintenance' }">
+      <span class="stat-icon c3"><app-icon name="wrench" [size]="22" /></span>
+      <span><span class="stat-num">{{ d.under_maintenance }}</span><span class="stat-label">{{ 'Under maintenance' | t }}</span></span>
+    </a>
+    <a class="stat" routerLink="/maintenance">
+      <span class="stat-icon c4"><app-icon name="alert" [size]="22" /></span>
+      <span><span class="stat-num">{{ d.open_reports }}</span><span class="stat-label">{{ 'Open fault reports' | t }}</span></span>
+    </a>
+    <a class="stat" routerLink="/assignments/incoming">
+      <span class="stat-icon c5"><app-icon name="inbox" [size]="22" /></span>
+      <span><span class="stat-num">{{ d.pending_incoming }}</span><span class="stat-label">{{ 'Waiting for you to confirm' | t }}</span></span>
+    </a>
+    <div class="stat">
+      <span class="stat-icon c6"><app-icon name="clock" [size]="22" /></span>
+      <span>
+        <span class="stat-num">{{ d.avg_repair_days ?? '—' }}</span>
+        <span class="stat-label">{{ 'Average days to close a fault' | t }}</span>
+      </span>
+    </div>
+  </div>
+
+  @if (d.schedule; as sc) {
+    <div class="dash-grid sched-dash">
+      <section class="card span-8">
+        <header class="chart-head">
+          <div><h2>{{ 'Maintenance schedule' | t }}</h2><p class="muted small">{{ 'Next 30 days and overdue tasks' | t }}</p></div>
+          <a class="btn btn-light btn-sm" routerLink="/maintenance-schedule"><app-icon name="calendar" [size]="14" /> {{ 'Open schedule' | t }}</a>
+        </header>
+        <div class="mini-stats">
+          <a routerLink="/maintenance-schedule" class="mini c-today"><strong>{{ sc.today }}</strong><span>{{ 'Today' | t }}</span></a>
+          <a routerLink="/maintenance-schedule" class="mini c-soon"><strong>{{ sc.upcoming }}</strong><span>{{ 'Next 7 days' | t }}</span></a>
+          <a routerLink="/maintenance-schedule" class="mini c-late"><strong>{{ sc.overdue }}</strong><span>{{ 'Overdue' | t }}</span></a>
+        </div>
+        @if (sc.next.length) {
+          <ul class="next-list">
+            @for (n of sc.next; track n.id) {
+              <li [class.late]="isLate(n)">
+                <div class="next-date">
+                  <strong>{{ n.scheduled_date | dmsDate: 'd' }}</strong><span>{{ n.scheduled_date | dmsDate: 'MMM' }}</span>
+                </div>
+                <div class="next-main">
+                  <a class="strong" [routerLink]="['/devices', n.device?.id]">{{ n.device?.device_code || n.device?.asset_tag }}</a>
+                  <span class="muted"> · {{ n.title | t }}</span>
+                  <div class="muted small">
+                    {{ relDay(n.scheduled_date) }}@if (n.start_time) { · {{ n.start_time }}@if (n.end_time) {–{{ n.end_time }}} }
+                    @if (n.technician) { · {{ n.technician.name }} }
+                  </div>
+                </div>
+                <span class="status sc-{{ n.status }}">{{ scheduleLabel(n.status) | t }}</span>
+              </li>
+            }
+          </ul>
+        } @else {
+          <p class="muted">{{ 'Nothing planned in the next 30 days.' | t }}</p>
+        }
+      </section>
+      <section class="card span-4">
+        <header class="chart-head">
+          <h2>{{ 'Maintenance tasks by status' | t }}</h2>
+          <ng-container *ngTemplateOutlet="toggle; context: { id: 'sched' }" />
+        </header>
+        <app-donut-chart [items]="scheduleItems()" [centerLabel]="'Tasks' | t" [table]="isTable('sched')" />
+      </section>
+    </div>
+  }
+
+  <div class="dash-grid">
+    <section class="card span-8">
+      <header class="chart-head">
+        <div><h2>{{ 'Activity per month' | t }}</h2><p class="muted small">{{ 'Last :n months' | t: { n: months() } }}</p></div>
+        <ng-container *ngTemplateOutlet="toggle; context: { id: 'trend' }" />
+      </header>
+      <app-line-chart [labels]="monthLabels()" [series]="trend()" [label]="'Activity per month' | t" [table]="isTable('trend')" />
+    </section>
+
+    <section class="card span-4">
+      <header class="chart-head">
+        <h2>{{ 'Devices by status' | t }}</h2>
+        <ng-container *ngTemplateOutlet="toggle; context: { id: 'status' }" />
+      </header>
+      <app-donut-chart [items]="statusItems()" [centerLabel]="'Devices' | t" [table]="isTable('status')" />
+    </section>
+
+    <section class="card span-6">
+      <header class="chart-head">
+        <h2>{{ 'Devices by type' | t }}</h2>
+        <ng-container *ngTemplateOutlet="toggle; context: { id: 'type' }" />
+      </header>
+      <app-hbar-chart [items]="typeItems()" [table]="isTable('type')" />
+    </section>
+
+    @if (unitItems().length) {
+      <section class="card span-6">
+        <header class="chart-head">
+          <h2>{{ 'Devices by facility / hospital' | t }}</h2>
+          <ng-container *ngTemplateOutlet="toggle; context: { id: 'unit' }" />
+        </header>
+        <app-hbar-chart [items]="unitItems()" [color]="series[2]" [table]="isTable('unit')" />
+      </section>
+    } @else {
+      <section class="card span-6">
+        <header class="chart-head">
+          <h2>{{ 'Condition of devices' | t }}</h2>
+          <ng-container *ngTemplateOutlet="toggle; context: { id: 'cond' }" />
+        </header>
+        <app-column-chart [items]="conditionItems()" [color]="series[2]" [table]="isTable('cond')" />
+      </section>
+    }
+
+    <section class="card span-4">
+      <header class="chart-head">
+        <div><h2>{{ 'Fault reports by status' | t }}</h2>
+          <p class="muted small">{{ ':n resolved' | t: { n: d.resolved_reports } }}</p></div>
+        <ng-container *ngTemplateOutlet="toggle; context: { id: 'rstatus' }" />
+      </header>
+      <app-column-chart [items]="reportItems()" [color]="series[1]" [table]="isTable('rstatus')" />
+    </section>
+
+    <section class="card span-4">
+      <header class="chart-head">
+        <h2>{{ 'Device types with most faults' | t }}</h2>
+        <ng-container *ngTemplateOutlet="toggle; context: { id: 'ftype' }" />
+      </header>
+      <app-hbar-chart [items]="faultTypeItems()" [color]="series[1]" [table]="isTable('ftype')" />
+    </section>
+
+    <section class="card span-4">
+      <header class="chart-head">
+        <h2>{{ 'Age of devices' | t }}</h2>
+        <ng-container *ngTemplateOutlet="toggle; context: { id: 'age' }" />
+      </header>
+      <app-column-chart [items]="ageItems()" [table]="isTable('age')" />
+    </section>
+
+    @if (unitItems().length) {
+      <section class="card span-4">
+        <header class="chart-head">
+          <h2>{{ 'Condition of devices' | t }}</h2>
+          <ng-container *ngTemplateOutlet="toggle; context: { id: 'cond' }" />
+        </header>
+        <app-column-chart [items]="conditionItems()" [color]="series[2]" [table]="isTable('cond')" />
+      </section>
+    }
+  </div>
+} @else {
+  <div class="stats kpis">@for (i of [1, 2, 3, 4, 5, 6]; track i) { <div class="stat skeleton-box"></div> }</div>
+  <div class="dash-grid"><div class="card span-8 skeleton-box tall"></div><div class="card span-4 skeleton-box tall"></div></div>
+}
+
+<ng-template #toggle let-id="id">
+  <button type="button" class="icon-btn" (click)="flip(id)" [title]="(isTable(id) ? 'Show graph' : 'Show table') | t"
+          [attr.aria-label]="(isTable(id) ? 'Show graph' : 'Show table') | t">
+    <app-icon [name]="isTable(id) ? 'chart' : 'table'" [size]="18" />
+  </button>
+</ng-template>

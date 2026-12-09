@@ -1,0 +1,79 @@
+<div class="page-head">
+  <div>
+    <h1>{{ 'Facilities and offices' | t }}</h1>
+    <p class="muted">{{ 'Each facility / hospital has offices, and each office has rooms. Device types are used when adding devices.' | t }}</p>
+  </div>
+  <button class="btn btn-primary" (click)="openForm()"><app-icon name="plus" [size]="16" /> {{ addLabel() | t }}</button>
+</div>
+@if (error() && !formOpen()) { <div class="alert alert-error"><app-icon name="alert" [size]="16" /> {{ error() }}</div> }
+
+<div class="card flush">
+  <div class="tabs">
+    @for (t of tabs; track t.kind) {
+      <button [class.active]="kind() === t.kind" (click)="kind.set(t.kind)">
+        <app-icon [name]="t.icon" [size]="16" /> {{ t.label | t }} <span class="count">{{ rowsFor(t.kind).length }}</span>
+      </button>
+    }
+  </div>
+  <app-data-table mode="client" [columns]="columns()" [rows]="rowsFor(kind())" initialSort="name" initialDir="asc" emptyText="Nothing added yet.">
+    <ng-template #cell let-r let-col="col">
+      @switch (col) {
+        @case ('name') { <span class="strong">{{ r.name }}</span> }
+        @case ('code') { {{ r.code || '—' }} }
+        @case ('unit') { {{ unitName(r.unit_id) }} }
+        @case ('office') { {{ officeName(r.office_id) }} }
+        @case ('actions') {
+          <div class="row-actions">
+            <button class="icon-btn" (click)="openForm(r)" [title]="'Edit' | t"><app-icon name="edit" [size]="16" /></button>
+            <button class="icon-btn danger" (click)="remove(r)" [title]="'Delete' | t"><app-icon name="trash" [size]="16" /></button>
+          </div>
+        }
+      }
+    </ng-template>
+  </app-data-table>
+</div>
+
+@if (formOpen()) {
+  <app-modal [title]="editing ? 'Edit' : addLabel()" (closed)="formOpen.set(false)">
+    <form class="form" (ngSubmit)="save()" #f="ngForm">
+      @if (error()) { <div class="alert alert-error"><app-icon name="alert" [size]="16" /> {{ error() }}</div> }
+      @if (kind() === 'offices') {
+        <div class="field">
+          <label for="ou">{{ 'Facility / hospital' | t }} *</label>
+          <select id="ou" name="unit_id" [(ngModel)]="model.unit_id" required>
+            @for (u of lookups.data()?.units; track u.id) { <option [ngValue]="u.id">{{ u.name }}</option> }
+          </select>
+        </div>
+      }
+      @if (kind() === 'rooms') {
+        <div class="field">
+          <label for="ro">{{ 'Office' | t }} *</label>
+          <select id="ro" name="office_id" [(ngModel)]="model.office_id" required>
+            @for (o of lookups.data()?.offices; track o.id) { <option [ngValue]="o.id">{{ o.name }} — {{ unitName(o.unit_id) }}</option> }
+          </select>
+        </div>
+      }
+      <div class="field">
+        <label for="nm">{{ (kind() === 'device-types' ? 'Name in Kiswahili' : 'Name') | t }} *</label>
+        <input id="nm" name="name" [(ngModel)]="model.name" required maxlength="150" />
+      </div>
+      @if (kind() === 'device-types') {
+        <div class="field">
+          <label for="nme">{{ 'Name in English' | t }}</label>
+          <input id="nme" name="name_en" [(ngModel)]="model.name_en" maxlength="80" placeholder="Laptop" />
+          <small class="hint">{{ 'Shown when the system is in English.' | t }}</small>
+        </div>
+      }
+      @if (kind() === 'units') {
+        <div class="field">
+          <label for="cd">{{ 'Short code' | t }}</label>
+          <input id="cd" name="code" [(ngModel)]="model.code" maxlength="30" placeholder="MNZ" />
+        </div>
+      }
+      <div class="form-actions">
+        <button class="btn btn-light" type="button" (click)="formOpen.set(false)">{{ 'Cancel' | t }}</button>
+        <button class="btn btn-primary" type="submit" [disabled]="busy() || f.invalid"><app-icon name="check" [size]="16" /> {{ 'Save' | t }}</button>
+      </div>
+    </form>
+  </app-modal>
+}

@@ -1,0 +1,28 @@
+<div class="page-head">
+  <div>
+    <h1>{{ 'Incoming devices' | t }}</h1>
+    <p class="muted">{{ 'Devices sent to you, your office or your room. Confirm when you have the device in your hands.' | t }}</p>
+  </div>
+</div>
+@if (message()) { <div class="alert alert-success"><app-icon name="check" [size]="16" /> {{ message() }}</div> }
+@if (error()) { <div class="alert alert-error"><app-icon name="alert" [size]="16" /> {{ error() }}</div> }
+<div class="card flush">
+  <app-data-table mode="client" [columns]="columns" [rows]="items()" [loading]="loading()" emptyText="Nothing is waiting for you."
+                  initialSort="created_at">
+    <ng-template #cell let-a let-col="col">
+      @switch (col) {
+        @case ('created_at') { {{ a.created_at | dmsDate: 'medium' }} }
+        @case ('device') {
+          <div class="strong">{{ a.device?.asset_tag }}</div>
+          <div class="muted small">{{ a.device?.type?.name }} · {{ a.device?.brand }} {{ a.device?.model }}</div>
+        }
+        @case ('from') { {{ a.assigned_by?.name }} }
+        @case ('to') { {{ a.to_user?.name || a.to_room?.name || a.to_office?.name }} }
+        @case ('note') { {{ a.note || '—' }} }
+        @case ('actions') {
+          <button class="btn btn-primary btn-sm" [disabled]="busy()" (click)="receive(a)"><app-icon name="check" [size]="14" /> {{ 'Confirm receipt' | t }}</button>
+        }
+      }
+    </ng-template>
+  </app-data-table>
+</div>

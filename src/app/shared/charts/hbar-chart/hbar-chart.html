@@ -1,0 +1,16 @@
+@if (table()) {
+  <table class="table">
+    <thead><tr><th></th><th class="t-right">{{ 'Number' | t }}</th></tr></thead>
+    <tbody>@for (b of bars(); track b.label) { <tr><td>{{ b.label }}</td><td class="t-right">{{ b.value }}</td></tr> }</tbody>
+  </table>
+} @else {
+  <div class="hbars">
+    @for (b of bars(); track b.label) {
+      <div class="hbar" [title]="b.label + ': ' + b.value">
+        <span class="hbar-label">{{ b.label }}</span>
+        <span class="hbar-track"><span class="hbar-fill" [style.width.%]="b.pct" [style.background]="b.color"></span></span>
+        <span class="hbar-val">{{ b.value }}</span>
+      </div>
+    } @empty { <p class="muted">{{ 'No data yet.' | t }}</p> }
+  </div>
+}

@@ -1,0 +1,71 @@
+<a class="back" routerLink="/maintenance"><app-icon name="chevronLeft" [size]="16" /> {{ 'Fault reports' | t }}</a>
+@if (report(); as r) {
+  <div class="card hero">
+    <div class="hero-main">
+      <span class="hero-icon warn"><app-icon name="wrench" [size]="24" /></span>
+      <div>
+        <h1>{{ r.title }} <span class="status r-{{ r.status }}">{{ r.status | reportStatus }}</span></h1>
+        <p class="muted">{{ 'Reported by :name on :date' | t: { name: r.reporter?.name, date: (r.created_at | dmsDate: 'medium') } }}</p>
+      </div>
+    </div>
+  </div>
+  @if (error()) { <div class="alert alert-error"><app-icon name="alert" [size]="16" /> {{ error() }}</div> }
+
+  <div class="grid-2">
+    <div class="card">
+      <h2 class="card-title">{{ 'Report' | t }}</h2>
+      <dl class="dl">
+        <dt>{{ 'Device' | t }}</dt>
+        <dd><a [routerLink]="['/devices', r.device?.id]">{{ r.device?.asset_tag }}</a> · {{ r.device?.brand }} {{ r.device?.model }}
+          <span class="status s-{{ r.device?.status }}">{{ r.device?.status | deviceStatus }}</span></dd>
+        <dt>{{ 'Handled by' | t }}</dt><dd>{{ r.assignee?.name || '—' }}</dd>
+        <dt>{{ 'Description' | t }}</dt><dd class="pre">{{ r.description }}</dd>
+        @if (r.resolution) { <dt>{{ 'Work done' | t }}</dt><dd class="pre">{{ r.resolution }}</dd> }
+        @if (r.closed_at) { <dt>{{ 'Closed' | t }}</dt><dd>{{ r.closed_at | dmsDate: 'medium' }}</dd> }
+      </dl>
+      @if (photoUrl()) { <img class="photo" [src]="photoUrl()" [alt]="'Photo of the fault' | t" /> }
+    </div>
+
+    @if (canUpdate()) {
+      <form class="card form" (ngSubmit)="updateStatus()">
+        <h2 class="card-title">{{ 'Update status' | t }}</h2>
+        <div class="field">
+          <label for="st">{{ 'Status' | t }}</label>
+          <select id="st" name="status" [(ngModel)]="statusForm.status">
+            <option value="in_progress">{{ 'In progress' | t }}</option>
+            <option value="resolved">{{ 'Resolved' | t }}</option>
+            <option value="not_repairable">{{ 'Not repairable (device will be retired)' | t }}</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="res">{{ 'Work done' | t }} @if (statusForm.status !== 'in_progress') { * }</label>
+          <textarea id="res" name="resolution" [(ngModel)]="statusForm.resolution" maxlength="5000" rows="4"></textarea>
+        </div>
+        <div class="form-actions"><button class="btn btn-primary" type="submit" [disabled]="busy()"><app-icon name="check" [size]="16" /> {{ 'Save' | t }}</button></div>
+      </form>
+    }
+  </div>
+
+  <div class="card">
+    <h2 class="card-title">{{ 'Comments' | t }} <span class="count">{{ r.comments?.length || 0 }}</span></h2>
+    <div class="timeline">
+      @for (c of r.comments; track c.id) {
+        <div class="comment">
+          <span class="avatar sm">{{ c.user.name.slice(0, 1) }}</span>
+          <div class="comment-body">
+            <div><strong>{{ c.user.name }}</strong> <small class="muted">{{ c.created_at | dmsDate: 'medium' }}</small></div>
+            <p class="pre">{{ c.body }}</p>
+          </div>
+        </div>
+      } @empty { <p class="muted">{{ 'No comments yet.' | t }}</p> }
+    </div>
+    @if (canComment()) {
+      <form class="form comment-form" (ngSubmit)="comment()">
+        <textarea name="body" [(ngModel)]="body" maxlength="2000" rows="3" [placeholder]="'Write a comment' | t"></textarea>
+        <div class="form-actions"><button class="btn btn-primary" type="submit" [disabled]="!body.trim() || busy()">{{ 'Add comment' | t }}</button></div>
+      </form>
+    }
+  </div>
+} @else if (error()) {
+  <div class="alert alert-error"><app-icon name="alert" [size]="16" /> {{ error() }}</div>
+} @else { <div class="card skeleton-box tall"></div> }

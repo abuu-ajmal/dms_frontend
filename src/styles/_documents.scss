@@ -1,0 +1,9 @@
+/* Document register */
+/* ---------- Document register ---------- */
+.eyebrow { margin: -6px 0 0; font-size: 11.5px; font-weight: 600; letter-spacing: 1.2px; text-transform: uppercase; color: var(--muted); }
+.dropzone.compact { flex-direction: row; justify-content: flex-start; padding: 14px 16px; position: relative; }
+.clamp { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.d-received { background: var(--info-50); color: #0d5c99; }
+.d-in_progress { background: var(--warn-50); color: var(--warn); }
+.d-forwarded { background: #ede7f6; color: #5e35b1; }
+.d-closed { background: var(--ok-50); color: var(--ok); }

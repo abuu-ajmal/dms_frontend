@@ -1,0 +1,39 @@
+@if (table()) {
+  <div class="dt-scroll"><table class="table">
+    <thead><tr><th>{{ 'Month' | t }}</th>@for (s of series(); track s.name) { <th class="t-right">{{ s.name }}</th> }</tr></thead>
+    <tbody>@for (l of labels(); track $index; let i = $index) {
+      <tr><td>{{ l }}</td>@for (s of series(); track s.name) { <td class="t-right">{{ s.values[i] }}</td> }</tr>
+    }</tbody>
+  </table></div>
+} @else {
+  <div class="legend">
+    @for (s of series(); track s.name) { <span><i class="key line" [style.background]="s.color"></i>{{ s.name }}</span> }
+  </div>
+  <div class="chart-box" (mouseleave)="hover.set(-1)">
+    <svg [attr.viewBox]="'0 0 ' + W + ' ' + H" preserveAspectRatio="none" class="chart-svg" role="img" [attr.aria-label]="label()">
+      @for (t of yTicks(); track t) {
+        <line class="grid" [attr.x1]="L" [attr.x2]="W - R" [attr.y1]="y(t)" [attr.y2]="y(t)" />
+      }
+      @if (hover() >= 0) {
+        <line class="crosshair" [attr.x1]="x(hover())" [attr.x2]="x(hover())" [attr.y1]="T" [attr.y2]="H - B" />
+      }
+      @for (s of series(); track s.name) {
+        <path class="line" [attr.d]="path(s.values)" [attr.stroke]="s.color" />
+        @if (hover() >= 0) {
+          <circle class="marker" [attr.cx]="x(hover())" [attr.cy]="y(s.values[hover()])" r="4.5" [attr.fill]="s.color" />
+        }
+      }
+      @for (l of labels(); track $index; let i = $index) {
+        <rect class="hit" [attr.x]="x(i) - step() / 2" [attr.y]="T" [attr.width]="step()" [attr.height]="H - T - B"
+              (mouseenter)="hover.set(i)" />
+      }
+    </svg>
+    <div class="axis-y">@for (t of yTicks(); track t) { <span [style.top.%]="(y(t) / H) * 100">{{ t }}</span> }</div>
+    <div class="axis-x">
+      @for (l of labels(); track $index; let i = $index) {
+        @if (showLabel(i)) { <span [style.left.%]="(x(i) / W) * 100">{{ l }}</span> }
+      }
+    </div>
+    <app-chart-tip [tip]="tip()" />
+  </div>
+}

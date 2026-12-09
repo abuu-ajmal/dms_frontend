@@ -1,0 +1,15 @@
+/* Sign-in page */
+/* ---------- Simple login ---------- */
+.login-page { min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px;
+  padding: 32px 16px; background: linear-gradient(180deg, #e7f4ef 0%, var(--bg) 55%); position: relative; }
+.login-lang { position: absolute; top: 16px; right: 16px; }
+.login-card { width: 100%; max-width: 400px; background: var(--surface); border: 1px solid var(--border); border-top: 4px solid var(--primary);
+  border-radius: 12px; box-shadow: 0 8px 28px rgba(16,24,40,.08); padding: 28px; display: flex; flex-direction: column; gap: 14px; }
+.login-art { display: block; width: 240px; max-width: 100%; height: auto; margin: 0 auto; }
+.login-head { text-align: center; }
+.login-head h1 { display: block; font-size: 20px; margin: 2px 0 4px; }
+.login-head p { margin: 0; }
+.login-org { color: var(--primary); font-weight: 700; font-size: 12.5px; text-transform: uppercase; letter-spacing: .8px; }
+.login-card .input-icon input { padding-left: 11px !important; }
+.login-foot { color: var(--muted); font-size: 12.5px; }
+.login-logo { display: block; width: 160px; height: auto; max-height: 100px; object-fit: contain; margin: 0 auto; }

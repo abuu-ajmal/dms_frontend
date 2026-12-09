@@ -1,0 +1,5 @@
+<svg [attr.viewBox]="'0 0 ' + code().width + ' ' + height()" preserveAspectRatio="none" class="barcode-svg"
+     role="img" [attr.aria-label]="value()" shape-rendering="crispEdges">
+  <rect [attr.width]="code().width" [attr.height]="height()" fill="#fff" />
+  <path [attr.d]="path()" fill="#000" />
+</svg>

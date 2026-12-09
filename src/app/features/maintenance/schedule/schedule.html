@@ -1,0 +1,237 @@
+<div class="page-head">
+  <div>
+    <h1>{{ 'Maintenance schedule' | t }}</h1>
+    <p class="muted">{{ (canPlan ? 'Plan routine maintenance of devices. You get an alert when the day is near.' : 'Routine maintenance planned by the maintenance team (view only).') | t }}</p>
+  </div>
+  @if (canPlan) {
+    <button class="btn btn-primary" (click)="openNew()"><app-icon name="plus" [size]="16" /> {{ 'Plan maintenance' | t }}</button>
+  }
+</div>
+
+@if (message()) { <div class="alert alert-success"><app-icon name="check" [size]="16" /> {{ message() }}</div> }
+@if (error() && !form && !selected()) { <div class="alert alert-error"><app-icon name="alert" [size]="16" /> {{ error() }}</div> }
+
+@if (summary(); as s) {
+  @if (s.today || s.overdue) {
+    <div class="alert alert-warn"><app-icon name="alert" [size]="16" />
+      <span>
+        @if (s.today) { {{ ':n maintenance tasks are planned for today.' | t: { n: s.today } }} }
+        @if (s.overdue) { {{ ':n planned tasks are past their date and not finished.' | t: { n: s.overdue } }} }
+      </span>
+    </div>
+  }
+  <div class="stats sched-stats">
+    <button type="button" class="stat" [class.picked]="when() === 'today'" (click)="pickWhen('today')">
+      <span class="stat-icon c3"><app-icon name="clock" [size]="22" /></span>
+      <span><span class="stat-num">{{ s.today }}</span><span class="stat-label">{{ 'Today' | t }}</span></span>
+    </button>
+    <button type="button" class="stat" [class.picked]="when() === 'upcoming'" (click)="pickWhen('upcoming')">
+      <span class="stat-icon c1"><app-icon name="calendar" [size]="22" /></span>
+      <span><span class="stat-num">{{ s.upcoming }}</span><span class="stat-label">{{ 'Next 7 days' | t }}</span></span>
+    </button>
+    <button type="button" class="stat" [class.picked]="when() === 'overdue'" (click)="pickWhen('overdue')">
+      <span class="stat-icon c4"><app-icon name="alert" [size]="22" /></span>
+      <span><span class="stat-num">{{ s.overdue }}</span><span class="stat-label">{{ 'Overdue' | t }}</span></span>
+    </button>
+  </div>
+}
+
+<div class="row-between view-bar">
+  <div class="segmented" role="group" [attr.aria-label]="'View' | t">
+    <button type="button" [class.active]="view() === 'calendar'" (click)="setView('calendar')"><app-icon name="calendar" [size]="14" /> {{ 'Calendar' | t }}</button>
+    <button type="button" [class.active]="view() === 'list'" (click)="setView('list')"><app-icon name="list" [size]="14" /> {{ 'List' | t }}</button>
+  </div>
+  @if (view() === 'calendar') {
+    <div class="cal-nav">
+      <button class="icon-btn" (click)="moveMonth(-1)" [attr.aria-label]="'Previous month' | t"><app-icon name="chevronLeft" /></button>
+      <strong class="cal-title">{{ monthTitle() }}</strong>
+      <button class="icon-btn" (click)="moveMonth(1)" [attr.aria-label]="'Next month' | t"><app-icon name="chevronRight" /></button>
+      <button class="btn btn-light btn-sm" (click)="goToday()">{{ 'Today' | t }}</button>
+    </div>
+  }
+</div>
+
+@if (view() === 'calendar') {
+  <div class="card flush calendar">
+    <div class="cal-grid cal-head">
+      @for (d of weekdays(); track $index; let i = $index) {
+        <div><span class="wd-long">{{ d }}</span><span class="wd-short">{{ weekdaysShort()[i] }}</span></div>
+      }
+    </div>
+    <div class="cal-grid">
+      @for (day of days(); track day.date) {
+        <div class="cal-day" [class.other]="!day.inMonth" [class.today]="day.date === today">
+          <div class="cal-num">{{ day.num }}</div>
+          @for (s of day.items.slice(0, 3); track s.id) {
+            <button type="button" class="cal-item sc-{{ s.status }}" [class.late]="isLate(s)" (click)="open(s)"
+                    [title]="label(s) + ' — ' + s.title">
+              @if (s.start_time) { <b>{{ s.start_time }}</b> } {{ code(s) }}
+            </button>
+          }
+          @if (day.items.length > 3) {
+            <button type="button" class="cal-more" (click)="showDay(day.date)">+{{ day.items.length - 3 }}</button>
+          }
+        </div>
+      }
+    </div>
+  </div>
+} @else {
+  <div class="card flush dt-fit">
+    <app-data-table #table [columns]="columns" [rows]="rows()" [total]="total()" [loading]="loading()"
+                    searchPlaceholder="Search device or task" emptyText="Nothing planned."
+                    initialSort="scheduled_date" initialDir="asc" (query)="load($event)">
+      <ng-container toolbar>
+        @if (day()) {
+          <span class="chip">{{ day() | dmsDate }} <button type="button" (click)="clearDay()" [attr.aria-label]="'Remove' | t">×</button></span>
+        }
+        <select [ngModel]="when()" (ngModelChange)="pickWhen($event)" [attr.aria-label]="'When' | t">
+          <option value="">{{ 'All dates' | t }}</option>
+          <option value="today">{{ 'Today' | t }}</option>
+          <option value="upcoming">{{ 'Next 7 days' | t }}</option>
+          <option value="overdue">{{ 'Overdue' | t }}</option>
+        </select>
+        <select [(ngModel)]="statusFilter" (ngModelChange)="resetTable()" [attr.aria-label]="'Status' | t">
+          <option value="">{{ 'All statuses' | t }}</option>
+          @for (s of statuses; track s[0]) { <option [value]="s[0]">{{ s[1] | t }}</option> }
+        </select>
+      </ng-container>
+      <ng-template #cell let-s let-col="col">
+        @switch (col) {
+          @case ('scheduled_date') {
+            <div class="nowrap" [class.overdue]="isLate(s)">{{ s.scheduled_date | dmsDate }}</div>
+            <div class="muted small nowrap">{{ timeRange(s) }}</div>
+          }
+          @case ('device') {
+            <a class="strong" [routerLink]="['/devices', s.device_id]">{{ code(s) }}</a>
+            <div class="muted small">{{ s.device?.brand }} {{ s.device?.model }}@if (s.device?.unit) { · {{ s.device.unit.name }} }</div>
+          }
+          @case ('title') { {{ s.title | t }} }
+          @case ('technician') { {{ s.technician?.name || '—' }} }
+          @case ('status') { <span class="status sc-{{ s.status }}">{{ statusLabel(s.status) | t }}</span> }
+          @case ('actions') { <button class="btn btn-light btn-sm" (click)="open(s)">{{ 'Open' | t }}</button> }
+        }
+      </ng-template>
+    </app-data-table>
+  </div>
+}
+
+<!-- Details / actions -->
+@if (selected(); as s) {
+  <app-modal title="Maintenance details" (closed)="selected.set(null)">
+    @if (error()) { <div class="alert alert-error"><app-icon name="alert" [size]="16" /> {{ error() }}</div> }
+    <dl class="dl">
+      <dt>{{ 'Device' | t }}</dt><dd><a [routerLink]="['/devices', s.device_id]">{{ code(s) }}</a> · {{ s.device?.brand }} {{ s.device?.model }}</dd>
+      <dt>{{ 'Task' | t }}</dt><dd>{{ s.title | t }}</dd>
+      <dt>{{ 'Date' | t }}</dt><dd [class.overdue]="isLate(s)">{{ s.scheduled_date | dmsDate: 'fullDate' }}</dd>
+      <dt>{{ 'Time' | t }}</dt><dd>{{ timeRange(s) || '—' }}</dd>
+      <dt>{{ 'Technician' | t }}</dt><dd>{{ s.technician?.name || '—' }}</dd>
+      <dt>{{ 'Reminder' | t }}</dt><dd>{{ s.remind_days_before ? (':n days before' | t: { n: s.remind_days_before }) : ('On the day only' | t) }}</dd>
+      <dt>{{ 'Status' | t }}</dt><dd><span class="status sc-{{ s.status }}">{{ statusLabel(s.status) | t }}</span></dd>
+      <dt>{{ 'Notes' | t }}</dt><dd class="pre">{{ s.notes || '—' }}</dd>
+      @if (s.completion_notes) { <dt>{{ 'Work done' | t }}</dt><dd class="pre">{{ s.completion_notes }}</dd> }
+      <dt>{{ 'Planned by' | t }}</dt><dd>{{ s.creator?.name }}</dd>
+    </dl>
+    @if (canPlan && (s.status === 'planned' || s.status === 'in_progress')) {
+      <div class="field" style="margin-top:14px">
+        <label for="cn">{{ 'Work done (when finishing)' | t }}</label>
+        <textarea id="cn" rows="2" [(ngModel)]="completionNotes" maxlength="5000"></textarea>
+      </div>
+      <div class="form-actions wrap">
+        <button class="btn btn-danger-ghost" (click)="remove(s)"><app-icon name="trash" [size]="16" /> {{ 'Delete' | t }}</button>
+        <span class="spacer"></span>
+        <button class="btn btn-light" (click)="setStatus(s, 'cancelled')">{{ 'Cancel task' | t }}</button>
+        <button class="btn btn-light" (click)="openEdit(s)"><app-icon name="edit" [size]="16" /> {{ 'Edit' | t }}</button>
+        @if (s.status === 'planned') {
+          <button class="btn btn-light" (click)="setStatus(s, 'in_progress')"><app-icon name="play" [size]="16" /> {{ 'Start' | t }}</button>
+        }
+        <button class="btn btn-primary" (click)="setStatus(s, 'done')"><app-icon name="check" [size]="16" /> {{ 'Mark as done' | t }}</button>
+      </div>
+    }
+  </app-modal>
+}
+
+<!-- Plan / edit -->
+@if (form; as f) {
+  <app-modal [title]="f.id ? 'Edit maintenance plan' : 'Plan maintenance'" [wide]="true" (closed)="form = null">
+    <form class="form" (ngSubmit)="save()" #pf="ngForm">
+      @if (error()) { <div class="alert alert-error"><app-icon name="alert" [size]="16" /> {{ error() }}</div> }
+
+      <div class="field">
+        <label for="dsearch">{{ (f.id ? 'Device' : 'Devices') | t }} *</label>
+        @if (!f.id) {
+          <div class="input-icon">
+            <app-icon name="search" [size]="16" />
+            <input id="dsearch" name="dsearch" [(ngModel)]="deviceSearch" (ngModelChange)="searchDevices($event)" autocomplete="off"
+                   [placeholder]="'Search device ID, asset ID, serial, name' | t" />
+          </div>
+          @if (found().length) {
+            <div class="pick-list">
+              @for (d of found(); track d.id) {
+                <button type="button" (click)="addDevice(d)" [disabled]="isPicked(d.id)">
+                  <strong>{{ d.device_code || d.asset_tag }}</strong> <span class="muted">{{ d.brand }} {{ d.model }}</span>
+                  <app-icon [name]="isPicked(d.id) ? 'check' : 'plus'" [size]="14" />
+                </button>
+              }
+            </div>
+          }
+        }
+        <div class="chips">
+          @for (d of f.devices; track d.id) {
+            <span class="chip">{{ d.label }}
+              @if (!f.id) { <button type="button" (click)="dropDevice(d.id)" [attr.aria-label]="'Remove' | t">×</button> }
+            </span>
+          } @empty { <small class="hint">{{ 'Search and add one or more devices.' | t }}</small> }
+        </div>
+        @if (errs()['device_ids']) { <small class="err">{{ errs()['device_ids'] }}</small> }
+      </div>
+
+      <div class="form-grid">
+        <div class="field span-2">
+          <label for="task">{{ 'Task' | t }} *</label>
+          <input id="task" name="title" [(ngModel)]="f.title" required maxlength="150" list="tasks" />
+          <datalist id="tasks">@for (x of tasks; track x) { <option [value]="x | t"></option> }</datalist>
+          @if (errs()['title']) { <small class="err">{{ errs()['title'] }}</small> }
+        </div>
+        <div class="field">
+          <label for="sd">{{ 'Date' | t }} *</label>
+          <input id="sd" type="date" name="scheduled_date" [(ngModel)]="f.scheduled_date" required [min]="f.id ? '' : today" />
+          @if (errs()['scheduled_date']) { <small class="err">{{ errs()['scheduled_date'] }}</small> }
+        </div>
+        <div class="field">
+          <label for="tech">{{ 'Technician' | t }}</label>
+          <select id="tech" name="assigned_to" [(ngModel)]="f.assigned_to">
+            <option [ngValue]="null">—</option>
+            @for (u of technicians(); track u.id) { <option [ngValue]="u.id">{{ u.name }}</option> }
+          </select>
+        </div>
+        <div class="field">
+          <label for="st">{{ 'Start time' | t }}</label>
+          <input id="st" type="time" name="start_time" [(ngModel)]="f.start_time" />
+        </div>
+        <div class="field">
+          <label for="et">{{ 'End time' | t }}</label>
+          <input id="et" type="time" name="end_time" [(ngModel)]="f.end_time" [min]="f.start_time" />
+          @if (errs()['end_time']) { <small class="err">{{ errs()['end_time'] }}</small> }
+        </div>
+        <div class="field span-2">
+          <label for="rm">{{ 'Alert me' | t }}</label>
+          <select id="rm" name="remind" [(ngModel)]="f.remind_days_before">
+            <option [ngValue]="0">{{ 'On the day only' | t }}</option>
+            @for (n of remindOptions; track n) { <option [ngValue]="n">{{ ':n days before' | t: { n } }}</option> }
+          </select>
+          <small class="hint">{{ 'The technician and the planner get an alert before the day and on the day itself.' | t }}</small>
+        </div>
+        <div class="field span-2">
+          <label for="nt">{{ 'Notes' | t }}</label>
+          <textarea id="nt" name="notes" [(ngModel)]="f.notes" rows="2" maxlength="5000"></textarea>
+        </div>
+      </div>
+      <div class="form-actions">
+        <button type="button" class="btn btn-light" (click)="form = null">{{ 'Cancel' | t }}</button>
+        <button type="submit" class="btn btn-primary" [disabled]="busy() || pf.invalid || !f.devices.length">
+          <app-icon name="check" [size]="16" /> {{ (busy() ? 'Saving…' : 'Save') | t }}
+        </button>
+      </div>
+    </form>
+  </app-modal>
+}

@@ -1,0 +1,8 @@
+<div class="modal-backdrop" (click)="closed.emit()"></div>
+<div class="modal" [class.wide]="wide()" role="dialog" aria-modal="true" [attr.aria-label]="title() | t" (keydown.escape)="closed.emit()">
+  <header class="modal-head">
+    <h2>{{ title() | t }}</h2>
+    <button class="icon-btn" type="button" (click)="closed.emit()" [attr.aria-label]="'Close' | t"><app-icon name="x" /></button>
+  </header>
+  <div class="modal-body"><ng-content /></div>
+</div>

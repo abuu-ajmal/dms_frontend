@@ -1,0 +1,156 @@
+<a class="back" routerLink="/devices"><app-icon name="chevronLeft" [size]="16" /> {{ 'Devices' | t }}</a>
+@if (device(); as d) {
+  <div class="card hero">
+    <div class="hero-main">
+      <span class="hero-icon"><app-icon name="devices" [size]="26" /></span>
+      <div>
+        <h1>{{ d.asset_tag }} <span class="status s-{{ d.status }}">{{ d.status | deviceStatus }}</span></h1>
+        <p class="muted">{{ d.type?.name }} · {{ d.brand }} {{ d.model }} · {{ 'Serial' | t }} {{ d.serial_no }}</p>
+      </div>
+    </div>
+    <div class="actions">
+      @if (pendingId()) { <button class="btn btn-primary" (click)="receive()"><app-icon name="check" [size]="16" /> {{ 'Confirm receipt' | t }}</button> }
+      @if (can()?.assign) { <button class="btn btn-primary" (click)="openAssign()"><app-icon name="send" [size]="16" /> {{ 'Hand over device' | t }}</button> }
+      @if (can()?.report_fault) { <button class="btn btn-warn" (click)="panel.set('report')"><app-icon name="wrench" [size]="16" /> {{ 'Report fault' | t }}</button> }
+      <a class="btn btn-light" routerLink="/devices/labels" [queryParams]="{ ids: d.id }"><app-icon name="printer" [size]="16" /> {{ 'Print label' | t }}</a>
+      @if (can()?.update) { <a class="btn btn-light" [routerLink]="['/devices', d.id, 'edit']"><app-icon name="edit" [size]="16" /> {{ 'Edit' | t }}</a> }
+      @if (can()?.manage_lifecycle) {
+        <button class="btn btn-light" (click)="lifecycle('return')"><app-icon name="return" [size]="16" /> {{ 'Return to store' | t }}</button>
+        <button class="btn btn-danger-ghost" (click)="lifecycle('retire')"><app-icon name="ban" [size]="16" /> {{ 'Retire' | t }}</button>
+      }
+    </div>
+  </div>
+
+  @if (message()) { <div class="alert alert-success"><app-icon name="check" [size]="16" /> {{ message() }}</div> }
+  @if (error()) { <div class="alert alert-error"><app-icon name="alert" [size]="16" /> {{ error() }}</div> }
+
+  <div class="grid-2">
+    <div class="card">
+      <h2 class="card-title">{{ 'Device details' | t }}</h2>
+      <dl class="dl">
+        <dt>{{ 'Device ID' | t }}</dt><dd>{{ d.device_code || '—' }}</dd>
+        <dt>{{ 'Asset ID' | t }}</dt><dd>{{ d.asset_tag }}</dd>
+        <dt>{{ 'Device name' | t }}</dt><dd>{{ d.brand }} {{ d.model }}</dd>
+        <dt>{{ 'Device type' | t }}</dt><dd>{{ d.type?.name }}</dd>
+        <dt>{{ 'Serial number' | t }}</dt><dd>{{ d.serial_no }}</dd>
+        <dt>{{ 'Condition' | t }}</dt><dd>{{ d.condition | condition }}</dd>
+        <dt>{{ 'Date received' | t }}</dt><dd>{{ d.date_received ? (d.date_received | dmsDate) : '—' }}</dd>
+        <dt>{{ 'Registered by' | t }}</dt><dd>{{ d.registered_by?.name }}</dd>
+        <dt>{{ 'Remarks' | t }}</dt><dd class="pre">{{ d.notes || '—' }}</dd>
+      </dl>
+    </div>
+    <div class="card">
+      <h2 class="card-title">{{ 'Current holder' | t }}</h2>
+      <dl class="dl">
+        <dt>{{ 'Responsible officer' | t }}</dt><dd>{{ d.holder?.name || '—' }}</dd>
+        <dt>{{ 'Room' | t }}</dt><dd>{{ d.room?.name || '—' }}</dd>
+        <dt>{{ 'Office' | t }}</dt><dd>{{ d.office?.name || '—' }}</dd>
+        <dt>{{ 'Facility / hospital' | t }}</dt><dd>{{ d.unit?.name || '—' }}</dd>
+      </dl>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2 class="card-title">{{ 'Use and routine maintenance' | t }}</h2>
+    <div class="facts">
+      <div><span>{{ 'Start date' | t }}</span><strong>{{ d.start_date ? (d.start_date | dmsDate) : '—' }}</strong></div>
+      <div><span>{{ 'Life time (days)' | t }}</span><strong>{{ d.lifetime_days ?? '—' }}</strong></div>
+      <div><span>{{ 'Fault reported' | t }}</span>
+        <strong>@if (d.fault_reported) { <span class="status r-open">{{ 'Yes' | t }}</span> } @else { {{ 'No' | t }} }</strong></div>
+      <div><span>{{ 'Maintenance' | t }}</span><strong>{{ d.maintenance_type ? (d.maintenance_type | t) : '—' }}</strong></div>
+      <div><span>{{ 'Frequency' | t }}</span><strong>{{ d.maintenance_frequency ? (freqLabel(d.maintenance_frequency) | t) : '—' }}</strong></div>
+      <div><span>{{ 'Last service date' | t }}</span><strong>{{ d.last_service_date ? (d.last_service_date | dmsDate) : '—' }}</strong></div>
+      <div><span>{{ 'Next service date' | t }}</span>
+        <strong [class.overdue]="!!d.next_service_date && d.next_service_date.slice(0, 10) < today">{{ d.next_service_date ? (d.next_service_date | dmsDate) : '—' }}</strong></div>
+    </div>
+  </div>
+
+  <div class="card flush">
+    <div class="tabs">
+      <button [class.active]="tab() === 'moves'" (click)="tab.set('moves')">{{ 'Hand-over history' | t }} <span class="count">{{ d.assignments?.length || 0 }}</span></button>
+      <button [class.active]="tab() === 'faults'" (click)="tab.set('faults')">{{ 'Maintenance history' | t }} <span class="count">{{ d.maintenance_reports?.length || 0 }}</span></button>
+    </div>
+    @if (tab() === 'moves') {
+      <app-data-table mode="client" [columns]="moveCols" [rows]="d.assignments || []" [searchable]="false" emptyText="Not handed to anyone yet.">
+        <ng-template #cell let-a let-col="col">
+          @switch (col) {
+            @case ('created_at') { {{ a.created_at | dmsDate: 'medium' }} }
+            @case ('by') { {{ a.assigned_by?.name }} }
+            @case ('to') { {{ a.to_user?.name || a.to_room?.name || a.to_office?.name || a.to_unit?.name }} }
+            @case ('status') { <span class="status a-{{ a.status }}">{{ a.status | assignmentStatus }}</span> }
+            @case ('received') { @if (a.received_at) { {{ a.received_at | dmsDate: 'medium' }} <div class="muted small">{{ a.received_by?.name }}</div> } @else { — } }
+          }
+        </ng-template>
+      </app-data-table>
+    } @else {
+      <app-data-table mode="client" [columns]="faultCols" [rows]="d.maintenance_reports || []" [searchable]="false" emptyText="No fault reports.">
+        <ng-template #cell let-r let-col="col">
+          @switch (col) {
+            @case ('created_at') { {{ r.created_at | dmsDate }} }
+            @case ('title') { <a [routerLink]="['/maintenance', r.id]">{{ r.title }}</a> }
+            @case ('reporter') { {{ r.reporter?.name }} }
+            @case ('status') { <span class="status r-{{ r.status }}">{{ r.status | reportStatus }}</span> }
+          }
+        </ng-template>
+      </app-data-table>
+    }
+  </div>
+
+  @if (panel() === 'assign') {
+    <app-modal title="Hand over device" (closed)="panel.set(null)">
+      <form class="form" (ngSubmit)="assign()">
+        <div class="field">
+          <label>{{ 'Give to' | t }}</label>
+          <div class="segmented">
+            @for (o of targetTypes; track o.value) {
+              <button type="button" [class.active]="assignForm.target_type === o.value"
+                      (click)="assignForm.target_type = o.value; assignForm.target_id = null">{{ o.label | t }}</button>
+            }
+          </div>
+        </div>
+        <div class="field">
+          <label for="rcp">{{ 'Recipient' | t }} *</label>
+          <select id="rcp" name="tid" [(ngModel)]="assignForm.target_id" required>
+            <option [ngValue]="null" disabled>{{ 'Choose…' | t }}</option>
+            @for (o of options(); track o.id) { <option [ngValue]="o.id">{{ o.label }}</option> }
+          </select>
+        </div>
+        <div class="field">
+          <label for="note">{{ 'Note' | t }}</label>
+          <input id="note" name="note" [(ngModel)]="assignForm.note" maxlength="500" />
+        </div>
+        <div class="form-actions">
+          <button class="btn btn-light" type="button" (click)="panel.set(null)">{{ 'Cancel' | t }}</button>
+          <button class="btn btn-primary" type="submit" [disabled]="!assignForm.target_id || busy()"><app-icon name="send" [size]="16" /> {{ 'Send' | t }}</button>
+        </div>
+      </form>
+    </app-modal>
+  }
+
+  @if (panel() === 'report') {
+    <app-modal title="Report fault" (closed)="panel.set(null)">
+      <form class="form" (ngSubmit)="report()">
+        <div class="field">
+          <label for="rt">{{ 'Short title' | t }} *</label>
+          <input id="rt" name="title" [(ngModel)]="reportForm.title" required maxlength="150" [placeholder]="'For example: Screen does not turn on' | t" />
+        </div>
+        <div class="field">
+          <label for="rd">{{ 'What is wrong?' | t }} *</label>
+          <textarea id="rd" name="desc" [(ngModel)]="reportForm.description" required maxlength="5000" rows="4"></textarea>
+        </div>
+        <div class="field">
+          <label>{{ 'Photo (optional, JPG or PNG, max 5 MB)' | t }}</label>
+          <input type="file" accept="image/jpeg,image/png" (change)="pickPhoto($event)" />
+        </div>
+        <div class="form-actions">
+          <button class="btn btn-light" type="button" (click)="panel.set(null)">{{ 'Cancel' | t }}</button>
+          <button class="btn btn-warn" type="submit" [disabled]="!reportForm.title || !reportForm.description || busy()">{{ 'Send report' | t }}</button>
+        </div>
+      </form>
+    </app-modal>
+  }
+} @else if (error()) {
+  <div class="alert alert-error"><app-icon name="alert" [size]="16" /> {{ error() }}</div>
+} @else {
+  <div class="card skeleton-box tall"></div>
+}

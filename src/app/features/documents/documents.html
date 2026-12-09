@@ -1,0 +1,120 @@
+<div class="page-head">
+  <div>
+    <h1>{{ 'Document register' | t }}</h1>
+    <p class="muted">{{ 'Record documents, track their source, status and destination.' | t }}</p>
+  </div>
+  @if (canCreate) {
+    <button class="btn btn-primary" (click)="openNew()"><app-icon name="plus" [size]="16" /> {{ 'New document record' | t }}</button>
+  }
+</div>
+
+@if (message()) { <div class="alert alert-success"><app-icon name="check" [size]="16" /> {{ message() }}</div> }
+@if (error() && !form) { <div class="alert alert-error"><app-icon name="alert" [size]="16" /> {{ error() }}</div> }
+
+<div class="card flush dt-fit">
+  <app-data-table #table [columns]="columns" [rows]="rows()" [total]="total()" [loading]="loading()"
+                  searchPlaceholder="Search reference, title, source, destination" emptyText="No documents yet."
+                  initialSort="created_at" (query)="load($event)">
+    <ng-container toolbar>
+      <select [(ngModel)]="statusFilter" (ngModelChange)="table.reset()" [attr.aria-label]="'Status' | t">
+        <option value="">{{ 'All statuses' | t }}</option>
+        @for (s of statuses; track s[0]) { <option [value]="s[0]">{{ s[1] | t }}</option> }
+      </select>
+    </ng-container>
+    <ng-template #cell let-d let-col="col">
+      @switch (col) {
+        @case ('reference_no') { <span class="strong nowrap">{{ d.reference_no }}</span> }
+        @case ('title') {
+          <div>{{ d.title }}</div>
+          @if (d.notes) { <div class="muted small clamp">{{ d.notes }}</div> }
+        }
+        @case ('source') { {{ d.source }} }
+        @case ('destination') { {{ d.destination }} }
+        @case ('status') { <span class="status d-{{ d.status }}">{{ statusLabel(d.status) | t }}</span> }
+        @case ('date_received') { <span class="nowrap">{{ d.date_received ? (d.date_received | dmsDate) : '—' }}</span> }
+        @case ('file') {
+          @if (d.has_file) {
+            <button class="icon-btn" (click)="viewFile(d)" [title]="'Open document' | t" [attr.aria-label]="'Open document' | t">
+              <app-icon [name]="d.file_mime === 'application/pdf' ? 'file' : 'image'" [size]="18" />
+            </button>
+          } @else { <span class="muted">—</span> }
+        }
+        @case ('actions') {
+          <div class="row-actions">
+            @if (d.can_edit) {
+              <button class="icon-btn" (click)="openEdit(d)" [title]="'Edit' | t"><app-icon name="edit" [size]="16" /></button>
+            }
+            @if (d.can_edit) {
+              <button class="icon-btn danger" (click)="remove(d)" [title]="'Delete' | t"><app-icon name="trash" [size]="16" /></button>
+            }
+          </div>
+        }
+      }
+    </ng-template>
+  </app-data-table>
+</div>
+
+@if (form; as f) {
+  <app-modal [title]="f.id ? 'Edit document record' : 'New document record'" [wide]="true" (closed)="close()">
+    <form class="form" (ngSubmit)="save()" #df="ngForm">
+      <p class="eyebrow">{{ 'Document register' | t }}</p>
+      @if (error()) { <div class="alert alert-error"><app-icon name="alert" [size]="16" /> {{ error() }}</div> }
+      <div class="form-grid">
+        <div class="field">
+          <label for="ref">{{ 'Reference number' | t }}</label>
+          <input id="ref" name="reference_no" [(ngModel)]="f.reference_no" maxlength="40" pattern="[A-Za-z0-9\\-/_.]+" />
+          @if (errs()['reference_no']) { <small class="err">{{ errs()['reference_no'] }}</small> }
+        </div>
+        <div class="field">
+          <label for="title">{{ 'Document title' | t }} *</label>
+          <input id="title" name="title" [(ngModel)]="f.title" required maxlength="200"
+                 [placeholder]="'e.g. Request for equipment transfer' | t" />
+          @if (errs()['title']) { <small class="err">{{ errs()['title'] }}</small> }
+        </div>
+        <div class="field">
+          <label for="src">{{ 'From / source' | t }} *</label>
+          <input id="src" name="source" [(ngModel)]="f.source" required maxlength="150" [placeholder]="'Office, department or person' | t" />
+          @if (errs()['source']) { <small class="err">{{ errs()['source'] }}</small> }
+        </div>
+        <div class="field">
+          <label for="dst">{{ 'Goes to / destination' | t }} *</label>
+          <input id="dst" name="destination" [(ngModel)]="f.destination" required maxlength="150" [placeholder]="'Office, department or person' | t" />
+          @if (errs()['destination']) { <small class="err">{{ errs()['destination'] }}</small> }
+        </div>
+        <div class="field">
+          <label for="st">{{ 'Status' | t }}</label>
+          <select id="st" name="status" [(ngModel)]="f.status">
+            @for (s of statuses; track s[0]) { <option [value]="s[0]">{{ s[1] | t }}</option> }
+          </select>
+        </div>
+        <div class="field">
+          <label for="dr">{{ 'Date received' | t }}</label>
+          <input id="dr" type="date" name="date_received" [(ngModel)]="f.date_received" [max]="today" />
+          @if (errs()['date_received']) { <small class="err">{{ errs()['date_received'] }}</small> }
+        </div>
+        <div class="field span-2">
+          <label for="file">{{ 'Scan or upload document' | t }}</label>
+          <label class="dropzone compact">
+            <app-icon name="upload" [size]="22" />
+            <span>{{ fileName() || f.file_name || ('Choose a PDF or image, or use the camera' | t) }}</span>
+            <input id="file" type="file" accept="application/pdf,image/jpeg,image/png,image/webp" (change)="pick($event)" />
+          </label>
+          @if (errs()['file']) { <small class="err">{{ errs()['file'] }}</small> }
+          @else { <small class="hint">{{ 'Use the camera to scan, or choose a PDF or image. Maximum file size: :n MB.' | t: { n: maxMb } }}
+            @if (f.id && f.file_name) { {{ 'Choosing a new file replaces the old one.' | t }} }</small> }
+        </div>
+        <div class="field span-2">
+          <label for="notes">{{ 'Notes' | t }}</label>
+          <textarea id="notes" name="notes" [(ngModel)]="f.notes" maxlength="5000" rows="3"
+                    [placeholder]="'Routing details, action required, or other notes' | t"></textarea>
+        </div>
+      </div>
+      <div class="form-actions">
+        <button type="button" class="btn btn-light" (click)="close()">{{ 'Cancel' | t }}</button>
+        <button type="submit" class="btn btn-primary" [disabled]="busy() || df.invalid">
+          <app-icon name="check" [size]="16" /> {{ (busy() ? 'Saving…' : 'Save document record') | t }}
+        </button>
+      </div>
+    </form>
+  </app-modal>
+}

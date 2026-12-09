@@ -1,0 +1,16 @@
+/* DMS global styles. Each file in styles/ holds one part of the design; keep this order. */
+@use 'styles/base';
+@use 'styles/shell';
+@use 'styles/page';
+@use 'styles/buttons';
+@use 'styles/forms';
+@use 'styles/data-table';
+@use 'styles/modal';
+@use 'styles/auth';
+@use 'styles/responsive';
+@use 'styles/dashboard';
+@use 'styles/login';
+@use 'styles/table-fit';
+@use 'styles/labels-scan';
+@use 'styles/documents';
+@use 'styles/schedule';

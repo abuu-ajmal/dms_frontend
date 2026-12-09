@@ -1,0 +1,67 @@
+/* Maintenance schedule (page and dashboard block) */
+/* ---------- Maintenance schedule ---------- */
+.alert-warn { background: var(--warn-50); color: #7a4a00; border-color: #f6d9a8; }
+.sched-stats .stat { border: 1px solid var(--border); cursor: pointer; font: inherit; text-align: left; }
+.sched-stats .stat:hover { box-shadow: var(--shadow-lg); }
+.sched-stats .stat.picked { border-color: var(--primary); box-shadow: 0 0 0 2px rgba(11,110,79,.25); }
+.view-bar { margin-bottom: 12px; }
+.segmented button app-icon { vertical-align: -2px; margin-right: 2px; }
+.cal-nav { display: flex; align-items: center; gap: 6px; }
+.cal-title { min-width: 150px; text-align: center; text-transform: capitalize; }
+.calendar { overflow-x: auto; }
+.cal-grid { display: grid; grid-template-columns: repeat(7, minmax(110px, 1fr)); }
+.wd-short { display: none; }
+.cal-head div { padding: 8px 10px; font-size: 12px; font-weight: 600; color: var(--muted); text-transform: uppercase; background: #f8fafc; border-bottom: 1px solid var(--border); }
+.cal-day { min-height: 108px; border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); padding: 6px; display: flex; flex-direction: column; gap: 3px; }
+.cal-day:nth-child(7n) { border-right: 0; }
+.cal-day.other { background: #fafbfc; } .cal-day.other .cal-num { color: #b0bac5; }
+.cal-num { font-size: 12.5px; font-weight: 600; color: var(--muted); width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%; }
+.cal-day.today .cal-num { background: var(--primary); color: #fff; }
+.cal-item { border: 0; text-align: left; font: inherit; font-size: 11.5px; padding: 3px 6px; border-radius: 5px; cursor: pointer;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-left: 3px solid currentColor; }
+.cal-item b { font-weight: 700; margin-right: 2px; }
+.cal-item.late { background: var(--danger-50) !important; color: var(--danger) !important; }
+.cal-more { border: 0; background: none; color: var(--primary); font: inherit; font-size: 11.5px; font-weight: 600; cursor: pointer; text-align: left; padding: 0 6px; }
+.sc-planned { background: var(--info-50); color: #0d5c99; }
+.sc-in_progress { background: var(--warn-50); color: var(--warn); }
+.sc-done { background: var(--ok-50); color: var(--ok); }
+.sc-cancelled { background: #eceff1; color: #546e7a; text-decoration: line-through; }
+span.status.sc-cancelled { text-decoration: none; }
+.pick-list { border: 1px solid var(--border); border-radius: var(--radius-sm); max-height: 220px; overflow-y: auto; }
+.pick-list button { display: flex; align-items: center; gap: 8px; width: 100%; border: 0; border-bottom: 1px solid var(--border); background: #fff; padding: 8px 10px; font: inherit; cursor: pointer; text-align: left; }
+.pick-list button:last-child { border-bottom: 0; } .pick-list button:hover:not(:disabled) { background: var(--primary-50); }
+.pick-list button:disabled { opacity: .55; cursor: default; } .pick-list button app-icon { margin-left: auto; color: var(--primary); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.chip button { border: 0; background: none; color: inherit; font-weight: 700; cursor: pointer; padding: 0 0 0 4px; }
+.form-actions.wrap { flex-wrap: wrap; }
+
+/* Dashboard: maintenance schedule block */
+.sched-dash { margin-bottom: 20px; }
+.mini-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
+.mini { display: flex; flex-direction: column; padding: 10px 14px; border-radius: var(--radius-sm); color: var(--text); border-left: 4px solid; }
+.mini:hover { text-decoration: none; filter: brightness(.97); }
+.mini strong { font-size: 22px; line-height: 1.1; } .mini span { font-size: 12.5px; color: var(--muted); }
+.mini.c-today { background: var(--warn-50); border-color: #f2a600; }
+.mini.c-soon { background: var(--info-50); border-color: #257de0; }
+.mini.c-late { background: var(--danger-50); border-color: var(--danger); }
+.next-list { list-style: none; margin: 0; padding: 0; }
+.next-list li { display: flex; align-items: center; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--border); }
+.next-list li:last-child { border-bottom: 0; }
+.next-date { width: 46px; flex-shrink: 0; text-align: center; border-radius: 8px; background: var(--primary-50); color: var(--primary); padding: 4px 0; line-height: 1.1; }
+.next-date strong { display: block; font-size: 17px; } .next-date span { font-size: 11px; text-transform: uppercase; }
+.next-list li.late .next-date { background: var(--danger-50); color: var(--danger); }
+.next-main { flex: 1; min-width: 0; }
+
+/* Phone: the month fits the screen; each planned task shows as a coloured bar (tap it, or use the List view). */
+@media (max-width: 640px) {
+  .calendar { overflow-x: hidden; }
+  .cal-grid { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+  .wd-long { display: none; } .wd-short { display: inline; }
+  .cal-head div { padding: 6px 2px; font-size: 9.5px; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cal-day { min-height: 62px; padding: 3px; gap: 2px; align-items: center; }
+  .cal-num { width: 22px; height: 22px; font-size: 11.5px; }
+  .cal-item { width: 100%; height: 7px; padding: 0; font-size: 0; border-radius: 4px; background-color: currentColor; }
+  .cal-item.late { background: var(--danger) !important; }
+  .cal-more { font-size: 10px; padding: 0; text-align: center; }
+  .cal-title { min-width: 0; }
+}

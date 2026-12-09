@@ -1,0 +1,88 @@
+<div class="dt">
+  <div class="dt-toolbar">
+    @if (searchable()) {
+      <label class="dt-search">
+        <app-icon name="search" [size]="16" />
+        <input type="search" [ngModel]="search()" (ngModelChange)="onSearch($event)"
+               [placeholder]="(searchPlaceholder() || 'Search…') | t" maxlength="100" [attr.aria-label]="'Search' | t" />
+      </label>
+    }
+    <div class="dt-filters"><ng-content select="[toolbar]" /></div>
+    <label class="dt-size">
+      <span>{{ 'Show' | t }}</span>
+      <select [ngModel]="perPage()" (ngModelChange)="setPerPage($event)">
+        @for (n of pageSizes; track n) { <option [ngValue]="n">{{ n }}</option> }
+      </select>
+    </label>
+  </div>
+
+  <div class="dt-scroll" [class.is-loading]="loading()">
+    <table class="table">
+      <thead>
+        <tr>
+          @for (c of columns(); track c.key) {
+            <th [style.width]="c.width" [class.sortable]="c.sortable" [class.t-right]="c.align === 'right'"
+                [class.t-center]="c.align === 'center'" [attr.aria-sort]="ariaSort(c)"
+                (click)="sortBy(c)" (keydown.enter)="sortBy(c)" [attr.tabindex]="c.sortable ? 0 : null">
+              <span class="th-inner">
+                {{ c.label | t }}
+                @if (c.sortable) {
+                  <app-icon class="sort-icon" [class.active]="sort() === c.key"
+                            [name]="sort() !== c.key ? 'sort' : dir() === 'asc' ? 'sortUp' : 'sortDown'" [size]="14" />
+                }
+              </span>
+            </th>
+          }
+        </tr>
+      </thead>
+      <tbody>
+        @if (loading() && view().length === 0) {
+          @for (i of [1, 2, 3, 4, 5]; track i) {
+            <tr class="skeleton">@for (c of columns(); track c.key) { <td><span></span></td> }</tr>
+          }
+        } @else {
+          @for (row of view(); track trackId(row, $index)) {
+            <tr>
+              @for (c of columns(); track c.key) {
+                <td [class.t-right]="c.align === 'right'" [class.t-center]="c.align === 'center'" [attr.data-label]="c.label | t">
+                  @if (cell(); as tpl) {
+                    <ng-container *ngTemplateOutlet="tpl; context: { $implicit: row, col: c.key }" />
+                  } @else {
+                    {{ valueOf(row, c) }}
+                  }
+                </td>
+              }
+            </tr>
+          } @empty {
+            <tr><td class="dt-empty" [attr.colspan]="columns().length">
+              <app-icon name="inbox" [size]="28" />
+              <div>{{ (emptyText() || 'No records found.') | t }}</div>
+            </td></tr>
+          }
+        }
+      </tbody>
+    </table>
+  </div>
+
+  <div class="dt-footer">
+    <span class="muted">
+      @if (count() > 0) {
+        {{ 'Showing :from–:to of :total' | t: { from: from(), to: to(), total: count() } }}
+      }
+    </span>
+    @if (lastPage() > 1) {
+      <nav class="dt-pages" [attr.aria-label]="'Pages' | t">
+        <button class="pg" [disabled]="page() <= 1" (click)="goTo(page() - 1)" [attr.aria-label]="'Previous' | t">
+          <app-icon name="chevronLeft" [size]="16" />
+        </button>
+        @for (p of pages(); track $index) {
+          @if (p === 0) { <span class="pg-gap">…</span> }
+          @else { <button class="pg" [class.active]="p === page()" (click)="goTo(p)">{{ p }}</button> }
+        }
+        <button class="pg" [disabled]="page() >= lastPage()" (click)="goTo(page() + 1)" [attr.aria-label]="'Next' | t">
+          <app-icon name="chevronRight" [size]="16" />
+        </button>
+      </nav>
+    }
+  </div>
+</div>

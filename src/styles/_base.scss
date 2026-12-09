@@ -1,0 +1,27 @@
+/* Design tokens (colours, sizes) and basic elements */
+/* DMS — Ministry of Health design system */
+:root {
+  --primary: #0b6e4f; --primary-600: #095c42; --primary-50: #e7f4ef; --accent: #1d7fc4;
+  --bg: #f3f6f9; --surface: #fff; --border: #e3e8ee; --border-strong: #cfd7e0;
+  --text: #1b2733; --muted: #66768a; --danger: #c62828; --danger-50: #fdecec;
+  --warn: #b26a00; --warn-50: #fff4e0; --ok: #1e7d32; --ok-50: #e8f5e9; --info-50: #e6f1fb;
+  --side: #0f2a3d; --side-2: #163a53; --side-text: #b9c9d6;
+  --radius: 10px; --radius-sm: 7px; --shadow: 0 1px 2px rgba(16,24,40,.06), 0 1px 3px rgba(16,24,40,.08);
+  --shadow-lg: 0 12px 32px rgba(16,24,40,.18); --side-w: 252px; --top-h: 60px;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { font: 14px/1.5 "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; color: var(--text); background: var(--bg); -webkit-font-smoothing: antialiased; }
+h1, h2, h3 { margin: 0; line-height: 1.25; }
+h1 { font-size: 22px; font-weight: 650; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+h2 { font-size: 17px; font-weight: 600; } h3 { font-size: 15px; font-weight: 600; }
+p { margin: 0 0 8px; }
+a { color: var(--primary); text-decoration: none; } a:hover { text-decoration: underline; }
+code, pre { font-family: ui-monospace, Consolas, monospace; font-size: 12.5px; }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; } /* long lines wrap instead of widening the page */
+app-icon { display: inline-flex; flex-shrink: 0; }
+.muted { color: var(--muted); } .small { font-size: 12.5px; } .strong { font-weight: 600; }
+.center { text-align: center; } .t-right { text-align: right; } .t-center { text-align: center; }
+.nowrap { white-space: nowrap; } .pre { white-space: pre-wrap; } .spacer { flex: 1; }
+.row-between { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+ul.plain { padding-left: 18px; margin: 8px 0; } ul.plain li { margin: 4px 0; }

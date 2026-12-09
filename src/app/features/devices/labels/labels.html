@@ -1,0 +1,43 @@
+<div class="page-head no-print">
+  <div>
+    <a class="back" routerLink="/devices"><app-icon name="chevronLeft" [size]="16" /> {{ 'Devices' | t }}</a>
+    <h1>{{ 'Print barcode labels' | t }}</h1>
+    <p class="muted">{{ 'Scan the QR code with a phone, or the barcode with a scanner, to open all details of the device.' | t }}</p>
+  </div>
+  <div class="actions">
+    <div class="segmented" role="group" [attr.aria-label]="'Label size' | t">
+      <button type="button" [class.active]="size() === 'large'" (click)="size.set('large')">{{ 'Large' | t }}</button>
+      <button type="button" [class.active]="size() === 'small'" (click)="size.set('small')">{{ 'Small' | t }}</button>
+    </div>
+    <button class="btn btn-primary" (click)="print()" [disabled]="!devices().length">
+      <app-icon name="printer" [size]="16" /> {{ 'Print' | t }} ({{ devices().length }})
+    </button>
+  </div>
+</div>
+
+@if (isLocal) {
+  <div class="alert alert-error no-print"><app-icon name="alert" [size]="16" />
+    <span>{{ 'This page is open as localhost, so the QR codes will not open on a phone. Open the system with the computer network address, for example :url, then print again.' | t: { url: lanHint } }}</span>
+  </div>
+}
+@if (error()) { <div class="alert alert-error no-print"><app-icon name="alert" [size]="16" /> {{ error() }}</div> }
+@if (loading()) { <p class="muted no-print">{{ 'Loading…' | t }}</p> }
+
+<div class="labels-sheet" [class.small]="size() === 'small'">
+  @for (d of devices(); track d.id) {
+    <div class="label">
+      <app-qrcode [value]="link(d)" />
+      <div class="label-info">
+        <div class="label-org"><img class="label-logo" src="assets/logo.png" alt="" />{{ 'Ministry of Health Zanzibar' | t }}</div>
+        <div class="label-id">{{ code(d) }}</div>
+        @if (d.device_code) { <div class="label-line">{{ 'Asset ID' | t }}: {{ d.asset_tag }}</div> }
+        <div class="label-line">{{ d.brand }} {{ d.model }}</div>
+        <div class="label-line">S/N: {{ d.serial_no }}</div>
+      </div>
+      <div class="label-bar">
+        <app-barcode [value]="code(d)" [height]="36" />
+        <div class="label-bar-text">{{ code(d) }}</div>
+      </div>
+    </div>
+  }
+</div>

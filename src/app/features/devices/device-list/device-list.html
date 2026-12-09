@@ -1,0 +1,76 @@
+<div class="page-head">
+  <div>
+    <h1>{{ 'Devices' | t }}</h1>
+    <p class="muted">
+      @if (isDicto) { {{ 'Devices sent to you and all devices of your facility / hospital.' | t }} }
+      @else { {{ 'All devices you are allowed to see.' | t }} }
+    </p>
+  </div>
+  <div class="actions">
+    <button class="btn btn-light" (click)="printLabels()" [disabled]="!selected().size"
+            [title]="'Tick devices in the table, then print their barcode labels.' | t">
+      <app-icon name="printer" [size]="16" /> {{ 'Print barcodes' | t }} @if (selected().size) { ({{ selected().size }}) }
+    </button>
+    <button class="btn btn-light" (click)="export()"><app-icon name="download" [size]="16" /> {{ 'Export CSV' | t }}</button>
+    @if (canManage) {
+      <a class="btn btn-light" routerLink="/devices/import"><app-icon name="upload" [size]="16" /> {{ 'Import CSV' | t }}</a>
+      <a class="btn btn-primary" routerLink="/devices/new"><app-icon name="plus" [size]="16" /> {{ 'Add device' | t }}</a>
+    }
+  </div>
+</div>
+
+@if (error()) { <div class="alert alert-error"><app-icon name="alert" [size]="16" /> {{ error() }}</div> }
+
+<div class="card flush dt-fit">
+  <app-data-table #table [columns]="columns" [rows]="rows()" [total]="total()" [loading]="loading()"
+                  searchPlaceholder="Search device ID, asset ID, serial, name" emptyText="No devices found."
+                  initialSort="created_at" (query)="load($event)">
+    <ng-container toolbar>
+      <button type="button" class="btn btn-ghost btn-sm" (click)="selectPage()">{{ 'Select all on this page' | t }}</button>
+      @if (selected().size) {
+        <button type="button" class="btn btn-ghost btn-sm" (click)="selected.set(emptySet())">{{ 'Clear selection' | t }}</button>
+      }
+      <select [(ngModel)]="status" (ngModelChange)="table.reset()" [attr.aria-label]="'Status' | t">
+        <option value="">{{ 'All statuses' | t }}</option>
+        @for (s of statuses; track s[0]) { <option [value]="s[0]">{{ s[1] | t }}</option> }
+      </select>
+      <select [(ngModel)]="typeId" (ngModelChange)="table.reset()" [attr.aria-label]="'Type' | t">
+        <option value="">{{ 'All types' | t }}</option>
+        @for (t of lookups.data()?.device_types; track t.id) { <option [value]="t.id">{{ t.name }}</option> }
+      </select>
+    </ng-container>
+    <ng-template #cell let-d let-col="col">
+      @switch (col) {
+        @case ('select') {
+          <input type="checkbox" class="row-check" [checked]="selected().has(d.id)" (change)="toggle(d.id)"
+                 [attr.aria-label]="('Select' | t) + ' ' + (d.device_code || d.asset_tag)" />
+        }
+        @case ('device_code') {
+          <a class="strong nowrap" [routerLink]="['/devices', d.id]">{{ d.device_code || d.asset_tag }}</a>
+          @if (d.device_code) { <div class="muted small nowrap">{{ d.asset_tag }}</div> }
+        }
+        @case ('brand') { <div>{{ d.brand }} {{ d.model }}</div><div class="muted small">{{ d.type?.name }}</div> }
+        @case ('serial_no') { <span class="small">{{ d.serial_no }}</span> }
+        @case ('location') {
+          @if (d.holder || d.room || d.office || d.unit) {
+            <div>{{ d.holder?.name || d.room?.name || d.office?.name }}</div>
+            <div class="muted small">{{ d.holder ? (d.room?.name || d.office?.name) : '' }}@if (d.unit) { · {{ d.unit.name }} }</div>
+          } @else { <span class="muted">{{ 'Store' | t }}</span> }
+        }
+        @case ('status') { <span class="status s-{{ d.status }}">{{ d.status | deviceStatus }}</span> }
+        @case ('start_date') {
+          <div class="nowrap">{{ d.start_date ? (d.start_date | dmsDate) : '—' }}</div>
+          @if (d.lifetime_days !== null && d.lifetime_days !== undefined) { <div class="muted small">{{ ':n days' | t: { n: d.lifetime_days } }}</div> }
+        }
+        @case ('fault') {
+          @if (d.fault_reported) { <span class="status r-open">{{ 'Yes' | t }}</span> } @else { <span class="muted">{{ 'No' | t }}</span> }
+        }
+        @case ('next_service_date') {
+          @if (d.next_service_date) {
+            <span class="nowrap" [class.overdue]="d.next_service_date.slice(0, 10) < today">{{ d.next_service_date | dmsDate }}</span>
+          } @else { — }
+        }
+      }
+    </ng-template>
+  </app-data-table>
+</div>

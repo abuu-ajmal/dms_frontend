@@ -1,0 +1,103 @@
+<div class="page-head">
+  <div>
+    <a class="back" [routerLink]="id() ? ['/devices', id()] : ['/devices']"><app-icon name="chevronLeft" [size]="16" /> {{ 'Back' | t }}</a>
+    <h1>{{ (id() ? 'Edit device' : 'Add device') | t }}</h1>
+    <p class="muted">{{ 'Fields marked * are required.' | t }}</p>
+  </div>
+</div>
+
+<form class="card form" (ngSubmit)="save()" #f="ngForm">
+  @if (error()) { <div class="alert alert-error"><app-icon name="alert" [size]="16" /> {{ error() }}</div> }
+
+  <h3 class="section-title">{{ 'Identification' | t }}</h3>
+  <div class="form-grid">
+    <div class="field">
+      <label for="code">{{ 'Device ID' | t }}</label>
+      <input id="code" name="device_code" [(ngModel)]="m.device_code" maxlength="40" pattern="[A-Za-z0-9\\-/_.]+" placeholder="LPT-00000001" />
+      @if (errs()['device_code']) { <small class="err">{{ errs()['device_code'] }}</small> }
+    </div>
+    <div class="field">
+      <label for="tag">{{ 'Asset ID' | t }} *</label>
+      <input id="tag" name="asset_tag" [(ngModel)]="m.asset_tag" required maxlength="60" pattern="[A-Za-z0-9\\-/_.]+" placeholder="ICT-MOHZ-DH-001" />
+      @if (errs()['asset_tag']) { <small class="err">{{ errs()['asset_tag'] }}</small> }
+      @else { <small class="hint">{{ 'Letters, numbers, - / _ . only' | t }}</small> }
+    </div>
+    <div class="field">
+      <label for="serial">{{ 'Serial number' | t }} *</label>
+      <input id="serial" name="serial_no" [(ngModel)]="m.serial_no" required maxlength="100" pattern="[A-Za-z0-9\\-/_.]+" />
+      @if (errs()['serial_no']) { <small class="err">{{ errs()['serial_no'] }}</small> }
+    </div>
+    <div class="field">
+      <label for="type">{{ 'Type' | t }} *</label>
+      <select id="type" name="type" [(ngModel)]="m.device_type_id" required>
+        <option [ngValue]="undefined" disabled>{{ 'Choose…' | t }}</option>
+        @for (t of lookups.data()?.device_types; track t.id) { <option [ngValue]="t.id">{{ t.name }}</option> }
+      </select>
+    </div>
+  </div>
+
+  <h3 class="section-title">{{ 'Description' | t }}</h3>
+  <div class="form-grid">
+    <div class="field">
+      <label for="brand">{{ 'Brand' | t }} *</label>
+      <input id="brand" name="brand" [(ngModel)]="m.brand" required maxlength="80" placeholder="HP, Dell, Lenovo…" />
+    </div>
+    <div class="field">
+      <label for="model">{{ 'Model' | t }} *</label>
+      <input id="model" name="model" [(ngModel)]="m.model" required maxlength="120" />
+    </div>
+    <div class="field">
+      <label for="cond">{{ 'Condition' | t }} *</label>
+      <select id="cond" name="condition" [(ngModel)]="m.condition" required>
+        <option value="new">{{ 'New' | t }}</option>
+        <option value="good">{{ 'Good' | t }}</option>
+        <option value="fair">{{ 'Fair' | t }}</option>
+        <option value="poor">{{ 'Poor' | t }}</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="date">{{ 'Date received from store' | t }}</label>
+      <input id="date" type="date" name="date_received" [(ngModel)]="m.date_received" [max]="today" />
+    </div>
+    <div class="field span-2">
+      <label for="notes">{{ 'Remarks' | t }}</label>
+      <textarea id="notes" name="notes" [(ngModel)]="m.notes" maxlength="2000" rows="3" [placeholder]="'For example: specifications, accessories' | t"></textarea>
+    </div>
+  </div>
+
+  <h3 class="section-title">{{ 'Use and routine maintenance' | t }}</h3>
+  <div class="form-grid">
+    <div class="field">
+      <label for="start">{{ 'Start date' | t }}</label>
+      <input id="start" type="date" name="start_date" [(ngModel)]="m.start_date" [max]="today" />
+      <small class="hint">{{ 'The date the device started to be used. Life time is counted from this date.' | t }}</small>
+    </div>
+    <div class="field">
+      <label for="mtype">{{ 'Maintenance' | t }}</label>
+      <input id="mtype" name="maintenance_type" [(ngModel)]="m.maintenance_type" maxlength="150" list="mtypes" />
+      <datalist id="mtypes">@for (x of maintenanceTypes; track x) { <option [value]="x">{{ x | t }}</option> }</datalist>
+    </div>
+    <div class="field">
+      <label for="freq">{{ 'Frequency' | t }}</label>
+      <select id="freq" name="maintenance_frequency" [(ngModel)]="m.maintenance_frequency">
+        <option [ngValue]="null">—</option>
+        @for (f of frequencies; track f[0]) { <option [ngValue]="f[0]">{{ f[1] | t }}</option> }
+      </select>
+    </div>
+    <div class="field">
+      <label for="last">{{ 'Last service date' | t }}</label>
+      <input id="last" type="date" name="last_service_date" [(ngModel)]="m.last_service_date" [max]="today" />
+    </div>
+    <div class="field">
+      <label for="next">{{ 'Next service date' | t }}</label>
+      <input id="next" type="date" name="next_service_date" [(ngModel)]="m.next_service_date" [min]="m.last_service_date || ''" />
+      @if (errs()['next_service_date']) { <small class="err">{{ errs()['next_service_date'] }}</small> }
+      @else { <small class="hint">{{ 'Leave empty to calculate it from the last service date and the frequency.' | t }}</small> }
+    </div>
+  </div>
+
+  <div class="form-actions">
+    <a class="btn btn-light" [routerLink]="id() ? ['/devices', id()] : ['/devices']">{{ 'Cancel' | t }}</a>
+    <button class="btn btn-primary" type="submit" [disabled]="busy() || f.invalid"><app-icon name="check" [size]="16" /> {{ 'Save' | t }}</button>
+  </div>
+</form>

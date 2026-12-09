@@ -1,0 +1,11 @@
+@if (tip(); as t) {
+  <div class="chart-tip" [style.left.%]="t.x" [style.top.px]="t.y" role="status">
+    <div class="chart-tip-title">{{ t.title }}</div>
+    @for (r of t.rows; track $index) {
+      <div class="chart-tip-row">
+        @if (r.color) { <span class="key" [style.background]="r.color"></span> }
+        <span>{{ r.label }}</span><strong>{{ r.value }}</strong>
+      </div>
+    }
+  </div>
+}

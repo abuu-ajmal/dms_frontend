@@ -1,0 +1,8 @@
+/* Wide tables that fit the screen */
+/* Wide lists that must fit the screen: wrap text, compact cells, no sideways scrolling on desktop. */
+.content { max-width: none; }
+.dt-fit .table { table-layout: auto; }
+.dt-fit .table th { white-space: normal; padding: 10px 10px; line-height: 1.3; vertical-align: bottom; }
+.dt-fit .table td { padding: 10px 10px; font-size: 13.5px; word-break: break-word; }
+.dt-fit .table th:first-child, .dt-fit .table td:first-child { padding-left: 16px; }
+.dt-fit .table .nowrap { white-space: nowrap; }
